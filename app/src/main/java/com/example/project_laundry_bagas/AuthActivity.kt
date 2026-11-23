@@ -3,11 +3,16 @@ package com.example.project_laundry_bagas
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.project_laundry_bagas.data.remote.ApiResult
+import com.example.project_laundry_bagas.data.remote.SupabaseClient
+import com.example.project_laundry_bagas.data.remote.safeApiCall
 import com.example.project_laundry_bagas.databinding.ActivityAuthBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
 
 class AuthActivity : AppCompatActivity() {
 
@@ -25,8 +30,6 @@ class AuthActivity : AppCompatActivity() {
             insets
         }
 
-        val sharedPref = getSharedPreferences("user_pref", MODE_PRIVATE)
-
         binding.btnLogin.setOnClickListener {
             val username = binding.etUsername.text.toString().trim()
             val password = binding.etPassword.text.toString().trim()
@@ -40,29 +43,74 @@ class AuthActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            val regPref = getSharedPreferences("register_pref", MODE_PRIVATE)
-            val regUsername = regPref.getString("username", null)
-            val regPassword = regPref.getString("password", null)
+            binding.btnLogin.isEnabled = false
+            lifecycleScope.launch {
+                val result = safeApiCall {
+                    SupabaseClient.instance.getUsers(
+                        usernameFilter = "eq.$username",
+                        passwordFilter = "eq.$password",
+                        select = "id,nama,no_hp,username"
+                    )
+                }
+                binding.btnLogin.isEnabled = true
 
-            val isRegisteredUser = regUsername != null && username == regUsername && password == regPassword
-            val isDemoUser = username == password
-
-            if (isRegisteredUser || isDemoUser) {
-                val editor = sharedPref.edit()
-                editor.putBoolean("isLogin", true)
-                editor.putString("username", if (isRegisteredUser) regUsername else username)
-                editor.apply()
-
-                startActivity(Intent(this, BaseActivity::class.java))
-                finish()
-            } else {
-                AlertDialog.Builder(this)
-                    .setTitle("Login Gagal")
-                    .setMessage("Username atau kata sandi tidak cocok. Silakan coba lagi.")
-                    .setPositiveButton("OK") { dialog, _ ->
-                        dialog.dismiss()
+                when (result) {
+                    is ApiResult.Success -> {
+                        if (result.data.isNotEmpty()) {
+                            val user = result.data.first()
+                            val sharedPref = getSharedPreferences("user_pref", MODE_PRIVATE)
+                            sharedPref.edit().apply {
+                                putBoolean("isLogin", true)
+                                putLong("user_id", user.id ?: -1L)
+                                putString("username", user.username ?: username)
+                                putString("nama", user.nama ?: "")
+                                putString("no_hp", user.noHp ?: "")
+                                apply()
+                            }
+                            startActivity(Intent(this@AuthActivity, BaseActivity::class.java))
+                            finish()
+                        } else if (username == password) {
+                            // Mode tamu jika username == password dan tidak ada di Supabase
+                            val sharedPref = getSharedPreferences("user_pref", MODE_PRIVATE)
+                            sharedPref.edit().apply {
+                                putBoolean("isLogin", true)
+                                putLong("user_id", -1L)
+                                putString("username", username)
+                                putString("nama", "Tamu")
+                                apply()
+                            }
+                            startActivity(Intent(this@AuthActivity, BaseActivity::class.java))
+                            finish()
+                        } else {
+                            MaterialAlertDialogBuilder(this@AuthActivity)
+                                .setTitle("Login Gagal")
+                                .setMessage("Silahkan coba lagi")
+                                .setPositiveButton("OK") { dialog, _ -> dialog.dismiss() }
+                                .show()
+                        }
                     }
-                    .show()
+                    is ApiResult.Error -> {
+                        if (username == password) {
+                            // Offline / Error mode tamu fallback
+                            val sharedPref = getSharedPreferences("user_pref", MODE_PRIVATE)
+                            sharedPref.edit().apply {
+                                putBoolean("isLogin", true)
+                                putLong("user_id", -1L)
+                                putString("username", username)
+                                putString("nama", "Tamu")
+                                apply()
+                            }
+                            startActivity(Intent(this@AuthActivity, BaseActivity::class.java))
+                            finish()
+                        } else {
+                            MaterialAlertDialogBuilder(this@AuthActivity)
+                                .setTitle("Gagal Login")
+                                .setMessage(result.message)
+                                .setPositiveButton("OK") { dialog, _ -> dialog.dismiss() }
+                                .show()
+                        }
+                    }
+                }
             }
         }
 

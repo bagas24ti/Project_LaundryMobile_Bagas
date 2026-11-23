@@ -17,6 +17,7 @@
         <item name="android:textSize">18sp</item>
         <item name="android:textColor">@color/kilau_navy</item>
     </style>
+
     <style name="TextAppearance.Kilau.mirador" parent="TextAppearance.Material3.HeadlineSmall">
         <item name="fontFamily">@font/mirador_bold</item>
         <item name="android:fontFamily">@font/mirador_bold</item>
@@ -62,6 +63,22 @@
         <item name="fontFamily">@font/plus_jakarta_sans</item>
         <item name="android:fontFamily">@font/plus_jakarta_sans</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/kilau_navy</item>
+    </style>
+
+    <!-- Dialog Specific Text Styles with Material Parents -->
+    <style name="Widget.Kilau.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">@color/kilau_navy</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.Kilau.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/kilau_navy</item>
     </style>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/plus_jakarta_sans_semibold"
+        android:text="Label Alamat (misal: Rumah, Kantor)"
+        android:textColor="@color/kilau_navy"
+        android:textSize="13sp" />
+
+    <EditText
+        android:id="@+id/etLabelDialog"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_input_field"
+        android:fontFamily="@font/plus_jakarta_sans_regular"
+        android:hint="Contoh: Rumah / Kost"
+        android:inputType="textCapWords"
+        android:paddingHorizontal="14dp"
+        android:textColor="@color/kilau_navy"
+        android:textSize="14sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:fontFamily="@font/plus_jakarta_sans_semibold"
+        android:text="Alamat Lengkap *"
+        android:textColor="@color/kilau_navy"
+        android:textSize="13sp" />
+
+    <EditText
+        android:id="@+id/etAlamatDialog"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_input_field"
+        android:fontFamily="@font/plus_jakarta_sans_regular"
+        android:gravity="top"
+        android:hint="Jl. Contoh No. 123, Kelurahan..."
+        android:inputType="textMultiLine"
+        android:minLines="3"
+        android:padding="14dp"
+        android:textColor="@color/kilau_navy"
+        android:textSize="14sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:fontFamily="@font/plus_jakarta_sans_semibold"
+        android:text="Catatan Kurir (opsional)"
+        android:textColor="@color/kilau_navy"
+        android:textSize="13sp" />
+
+    <EditText
+        android:id="@+id/etCatatanDialog"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_input_field"
+        android:fontFamily="@font/plus_jakarta_sans_regular"
+        android:hint="Pagar warna hitam / titip satpam"
+        android:inputType="text"
+        android:paddingHorizontal="14dp"
+        android:textColor="@color/kilau_navy"
+        android:textSize="14sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/switchUtamaDialog"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:fontFamily="@font/plus_jakarta_sans_semibold"
+        android:text="Jadikan Alamat Utama"
+        android:textColor="@color/kilau_navy"
+        android:textSize="14sp" />
+
+</LinearLayout>

@@ -10,16 +10,17 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
+import com.example.project_laundry_bagas.AlamatActivity
 import com.example.project_laundry_bagas.AuthActivity
 import com.example.project_laundry_bagas.R
 import com.example.project_laundry_bagas.databinding.FragmentProfilBinding
 import com.example.project_laundry_bagas.home.WebViewActivity
 import com.example.project_laundry_bagas.onboarding.OnboardingActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class ProfilFragment : Fragment() {
 
@@ -81,7 +82,7 @@ class ProfilFragment : Fragment() {
 
         // Menu Items
         binding.btnMenuAlamat.setOnClickListener {
-            Toast.makeText(requireContext(), getString(R.string.menu_alamat_tersimpan), Toast.LENGTH_SHORT).show()
+            startActivity(Intent(requireContext(), AlamatActivity::class.java))
         }
         binding.btnMenuPembayaran.setOnClickListener {
             Toast.makeText(requireContext(), getString(R.string.menu_metode_pembayaran), Toast.LENGTH_SHORT).show()
@@ -104,7 +105,7 @@ class ProfilFragment : Fragment() {
 
         // Logout
         binding.btnLogout.setOnClickListener {
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(R.string.dialog_logout_title))
                 .setMessage(getString(R.string.dialog_logout_message))
                 .setPositiveButton(getString(R.string.dialog_yes)) { dialog, _ ->

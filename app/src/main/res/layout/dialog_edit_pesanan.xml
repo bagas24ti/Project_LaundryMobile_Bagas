@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/plus_jakarta_sans_semibold"
+        android:text="Catatan untuk Kurir / Outlet"
+        android:textColor="@color/kilau_navy"
+        android:textSize="13sp" />
+
+    <EditText
+        android:id="@+id/etCatatanEdit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_input_field"
+        android:fontFamily="@font/plus_jakarta_sans_regular"
+        android:gravity="top"
+        android:hint="Ubah catatan pesanan..."
+        android:inputType="textMultiLine"
+        android:minLines="3"
+        android:padding="14dp"
+        android:textColor="@color/kilau_navy"
+        android:textSize="14sp" />
+
+</LinearLayout>

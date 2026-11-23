@@ -4,8 +4,6 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
-
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -66,6 +64,12 @@
         <activity
             android:name=".OtpActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".AlamatActivity"
+            android:exported="false"
+            android:parentActivityName=".BaseActivity"
             android:windowSoftInputMode="adjustResize" />
 
         <activity

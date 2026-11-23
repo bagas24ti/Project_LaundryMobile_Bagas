@@ -24,7 +24,6 @@
         <item name="toolbarStyle">@style/Widget.Kilau.Toolbar</item>
         <item name="bottomNavigationStyle">@style/Widget.Kilau.BottomNavigation</item>
         <item name="materialAlertDialogTheme">@style/Theme.Kilau.MaterialAlertDialog</item>
-        <item name="alertDialogTheme">@style/Theme.Kilau.MaterialAlertDialog</item>
     </style>
 
     <style name="Theme.Project_Laundry_Bagas" parent="Base.Theme.Project_Laundry_Bagas" />
@@ -43,7 +42,7 @@
     </style>
 
     <style name="Theme.Kilau.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.Kilau.Heading2</item>
-        <item name="materialAlertDialogBodyTextStyle">@style/TextAppearance.Kilau.Body</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Widget.Kilau.Dialog.Title</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Widget.Kilau.Dialog.Body</item>
     </style>
 </resources>

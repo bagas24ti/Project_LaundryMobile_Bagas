@@ -26,6 +26,7 @@ class RiwayatRepository {
                         val order = jsonOrders.getJSONObject(index)
                         RiwayatModel(
                             id = order.optString("id"),
+                            dbId = null,
                             layanan = order.optString("layanan"),
                             jumlah = order.optString("jumlah"),
                             jadwal = order.optString("jadwal"),
@@ -62,9 +63,9 @@ class RiwayatRepository {
         const val STATUS_CANCELLED = "Dibatalkan"
 
         val sampleOrders = listOf(
-            RiwayatModel("#KL-0921", "Cuci Kiloan", "3 kg", "21 Sep 2026, 10:00", "Rp21.000", "Diproses"),
-            RiwayatModel("#KL-0874", "Cuci Satuan", "2 item", "18 Sep 2026, 09:00", "Rp50.000", "Selesai"),
-            RiwayatModel("#KL-0810", "Cuci Express", "5 kg", "12 Sep 2026, 16:00", "Rp60.000", "Selesai")
+            RiwayatModel(id = "#KL-0921", dbId = null, layanan = "Cuci Kiloan", jumlah = "3 kg", jadwal = "21 Sep 2026, 10:00", total = "Rp21.000", status = "Diproses"),
+            RiwayatModel(id = "#KL-0874", dbId = null, layanan = "Cuci Satuan", jumlah = "2 item", jadwal = "18 Sep 2026, 09:00", total = "Rp50.000", status = "Selesai"),
+            RiwayatModel(id = "#KL-0810", dbId = null, layanan = "Cuci Express", jumlah = "5 kg", jadwal = "12 Sep 2026, 16:00", total = "Rp60.000", status = "Selesai")
         )
     }
 }

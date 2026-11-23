@@ -21,6 +21,5 @@
         <item name="toolbarStyle">@style/Widget.Kilau.Toolbar</item>
         <item name="bottomNavigationStyle">@style/Widget.Kilau.BottomNavigation</item>
         <item name="materialAlertDialogTheme">@style/Theme.Kilau.MaterialAlertDialog</item>
-        <item name="alertDialogTheme">@style/Theme.Kilau.MaterialAlertDialog</item>
     </style>
 </resources>

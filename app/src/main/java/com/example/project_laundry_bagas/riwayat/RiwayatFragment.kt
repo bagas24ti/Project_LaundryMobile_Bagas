@@ -13,7 +13,6 @@ class RiwayatFragment : Fragment() {
 
     private var _binding: FragmentRiwayatBinding? = null
     private val binding get() = _binding!!
-    private val repository = RiwayatRepository()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -40,16 +39,8 @@ class RiwayatFragment : Fragment() {
         }.attach()
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (_binding != null) {
-            repository.getAll(requireContext())
-            updateActiveBadge(repository.getAktif().size)
-        }
-    }
-
-    private fun updateActiveBadge(activeCount: Int) {
-        val activeTab = binding.tabLayout.getTabAt(1) ?: return
+    fun updateActiveBadge(activeCount: Int) {
+        val activeTab = _binding?.tabLayout?.getTabAt(1) ?: return
         val badge = activeTab.getOrCreateBadge()
         badge.isVisible = activeCount > 0
         if (activeCount > 0) badge.number = activeCount

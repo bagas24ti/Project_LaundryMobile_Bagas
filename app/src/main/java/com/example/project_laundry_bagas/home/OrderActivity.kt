@@ -2,6 +2,7 @@ package com.example.project_laundry_bagas.home
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -15,7 +16,13 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.example.project_laundry_bagas.RegisterActivity
 import com.example.project_laundry_bagas.R
+import com.example.project_laundry_bagas.data.remote.Alamat
+import com.example.project_laundry_bagas.data.remote.ApiResult
+import com.example.project_laundry_bagas.data.remote.PesananRequest
+import com.example.project_laundry_bagas.data.remote.SupabaseClient
+import com.example.project_laundry_bagas.data.remote.safeApiCall
 import com.example.project_laundry_bagas.databinding.ActivityOrderBinding
 import com.google.android.material.datepicker.CalendarConstraints
 import com.google.android.material.datepicker.DateValidatorPointForward
@@ -25,8 +32,6 @@ import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -43,10 +48,12 @@ class OrderActivity : AppCompatActivity() {
     private var serviceName: String = DEFAULT_SERVICE_NAME
     private var estimateDays: String = DEFAULT_ESTIMATE_DAYS
 
-    // Variable untuk menyimpan nilai dari MaterialDatePicker dan MaterialTimePicker
     private var selectedTimestampUtc: Long? = null
     private var selectedHour: Int? = null
     private var selectedMinute: Int? = null
+
+    private var userSavedAddresses: List<Alamat> = emptyList()
+    private var selectedAlamatLengkap: String = ""
 
     companion object {
         const val EXTRA_SERVICE_NAME = "extra_service_name"
@@ -78,7 +85,6 @@ class OrderActivity : AppCompatActivity() {
             weight = savedInstanceState.getInt(KEY_WEIGHT, DEFAULT_WEIGHT)
         }
 
-        // Baca extra_layanan dari Intent (default "Kiloan")
         val extraLayanan = intent.getStringExtra("extra_layanan") ?: intent.getStringExtra(EXTRA_SERVICE_NAME) ?: "Kiloan"
         serviceName = when (extraLayanan) {
             "Kiloan", "Cuci Kiloan" -> "Cuci Kiloan"
@@ -102,7 +108,6 @@ class OrderActivity : AppCompatActivity() {
             else -> intent.getStringExtra(EXTRA_ESTIMATE_DAYS) ?: "2-3 hari kerja"
         }
 
-        // 1. Toolbar Setup
         setSupportActionBar(binding.toolbar)
         supportActionBar?.apply {
             title = getString(R.string.title_buat_pesanan)
@@ -111,7 +116,6 @@ class OrderActivity : AppCompatActivity() {
             setHomeAsUpIndicator(R.drawable.ic_arrow_back)
         }
 
-        // 2. Setup Service Info
         binding.tvServiceName.text = serviceName
         binding.tvServiceDetail.text = getString(
             R.string.service_detail_format,
@@ -119,28 +123,14 @@ class OrderActivity : AppCompatActivity() {
             quantityUnit(),
             estimateDays
         )
-        binding.lblEstimasiBerat.text = when (serviceName) {
-            "Cuci Satuan" -> "JUMLAH ITEM"
-            "Cuci Sepatu" -> "JUMLAH PASANG"
-            else -> getString(R.string.label_estimasi_berat)
-        }
-        binding.tvWeightTitle.text = when (serviceName) {
-            "Cuci Satuan" -> "Jumlah pakaian"
-            "Cuci Sepatu" -> "Jumlah sepatu"
-            else -> getString(R.string.weight_title)
-        }
-        binding.tvWeightSubtext.text = when (serviceName) {
-            "Cuci Satuan" -> "Ditagih sesuai jumlah item"
-            "Cuci Sepatu" -> "Ditagih sesuai jumlah pasang"
-            else -> getString(R.string.weight_subtext)
-        }
 
-        // 3. Setup Address Card Click
+        selectedAlamatLengkap = getString(R.string.address_detail)
+
+        // Pilih Alamat dari Supabase
         binding.cardAlamat.setOnClickListener {
-            Toast.makeText(this, getString(R.string.toast_select_address), Toast.LENGTH_SHORT).show()
+            showAddressSelectionDialog()
         }
 
-        // 4. Weight Stepper Setup
         updateWeightUI()
 
         binding.btnMinus.setOnClickListener {
@@ -157,26 +147,89 @@ class OrderActivity : AppCompatActivity() {
             }
         }
 
-        // 5. MaterialDatePicker untuk Tanggal Jemput
         binding.etTanggal.setOnClickListener {
             showDatePicker()
         }
 
-        // 6. MaterialTimePicker untuk Jam Jemput
         binding.etJam.setOnClickListener {
             showTimePicker()
         }
 
-        // 7. Order Button Click
         binding.btnOrder.setOnClickListener {
             handleOrderSubmit()
         }
+
+        loadUserPrimaryAddress()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 finish()
             }
         })
+    }
+
+    private fun getUserId(): Long {
+        val pref = getSharedPreferences("user_pref", Context.MODE_PRIVATE)
+        return pref.getLong("user_id", -1L)
+    }
+
+    private fun loadUserPrimaryAddress() {
+        val userId = getUserId()
+        if (userId == -1L) return
+
+        lifecycleScope.launch {
+            val result = safeApiCall { SupabaseClient.instance.getAlamat(userIdFilter = "eq.$userId") }
+            if (result is ApiResult.Success) {
+                userSavedAddresses = result.data
+                val primary = userSavedAddresses.find { it.isUtama == true } ?: userSavedAddresses.firstOrNull()
+                if (primary != null) {
+                    binding.tvAddressTitle.text = primary.label ?: "Alamat Utama"
+                    binding.tvAddressDetail.text = primary.alamatLengkap ?: ""
+                    selectedAlamatLengkap = primary.alamatLengkap ?: ""
+                }
+            }
+        }
+    }
+
+    private fun showAddressSelectionDialog() {
+        val userId = getUserId()
+        if (userId == -1L) {
+            showGuestDialog()
+            return
+        }
+
+        if (userSavedAddresses.isEmpty()) {
+            Toast.makeText(this, "Belum ada alamat tersimpan di Supabase", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val items = userSavedAddresses.map {
+            "${it.label ?: "Alamat"} - ${it.alamatLengkap}"
+        }.toTypedArray()
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Pilih Alamat Jemput")
+            .setItems(items) { dialog, which ->
+                val selected = userSavedAddresses[which]
+                binding.tvAddressTitle.text = selected.label ?: "Alamat"
+                binding.tvAddressDetail.text = selected.alamatLengkap ?: ""
+                selectedAlamatLengkap = selected.alamatLengkap ?: ""
+                dialog.dismiss()
+            }
+            .setNegativeButton("Batal") { dialog, _ -> dialog.dismiss() }
+            .show()
+    }
+
+    private fun showGuestDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Mode Tamu")
+            .setMessage("Silakan daftar akun terlebih dahulu untuk memakai fitur ini")
+            .setPositiveButton("Daftar") { dialog, _ ->
+                dialog.dismiss()
+                startActivity(Intent(this, RegisterActivity::class.java))
+            }
+            .setNegativeButton("Batal") { dialog, _ -> dialog.dismiss() }
+            .show()
     }
 
     private fun showDatePicker() {
@@ -192,8 +245,7 @@ class OrderActivity : AppCompatActivity() {
 
         datePicker.addOnPositiveButtonClickListener { selection ->
             selectedTimestampUtc = selection
-            val formatter = SimpleDateFormat("dd MMM yyyy",
-                Locale.Builder().setLanguage("id").setRegion("ID").build()).apply {
+            val formatter = SimpleDateFormat("dd MMM yyyy", Locale("id", "ID")).apply {
                 timeZone = TimeZone.getTimeZone("UTC")
             }
             binding.etTanggal.setText(formatter.format(Date(selection)))
@@ -214,8 +266,7 @@ class OrderActivity : AppCompatActivity() {
         timePicker.addOnPositiveButtonClickListener {
             selectedHour = timePicker.hour
             selectedMinute = timePicker.minute
-            val formattedTime = String.format(Locale.getDefault(),
-                "%02d:%02d", timePicker.hour, timePicker.minute)
+            val formattedTime = String.format(Locale.getDefault(), "%02d:%02d", timePicker.hour, timePicker.minute)
             binding.etJam.setText(formattedTime)
             binding.etJam.error = null
         }
@@ -243,11 +294,17 @@ class OrderActivity : AppCompatActivity() {
     }
 
     private fun handleOrderSubmit() {
-        val dateStr = binding.etTanggal.text?.toString()?.trim() ?: ""
+        val userId = getUserId()
+        if (userId == -1L) {
+            showGuestDialog()
+            return
+        }
+
+        val dateDisplayStr = binding.etTanggal.text?.toString()?.trim() ?: ""
         val timeStr = binding.etJam.text?.toString()?.trim() ?: ""
 
-        if (dateStr.isEmpty() || timeStr.isEmpty()) {
-            if (dateStr.isEmpty()) binding.etTanggal.error = "Pilih tanggal jemput"
+        if (dateDisplayStr.isEmpty() || timeStr.isEmpty()) {
+            if (dateDisplayStr.isEmpty()) binding.etTanggal.error = "Pilih tanggal jemput"
             if (timeStr.isEmpty()) binding.etJam.error = "Pilih jam jemput"
             Toast.makeText(this, "Pilih tanggal dan jam jemput terlebih dahulu", Toast.LENGTH_SHORT).show()
             return
@@ -277,44 +334,95 @@ class OrderActivity : AppCompatActivity() {
             }
         }
 
-        val orderNumber = "#KL-${System.currentTimeMillis().toString().takeLast(4)}"
-        val orderSchedule = "$dateStr, $timeStr"
-
-        val orderPrefs = getSharedPreferences("order_pref", MODE_PRIVATE)
-        orderPrefs.edit().apply {
-            putString("last_order_id", orderNumber)
-            putString("last_order_jadwal", orderSchedule)
-            putString("last_order_service", serviceName)
-            putString("last_order_status", "Menunggu dijemput")
-            apply()
+        // Format tanggal ke yyyy-MM-dd untuk PostgreSQL Supabase
+        val sqlDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
         }
-        saveOrderToHistory(orderNumber, orderSchedule)
+        val dateSqlStr = if (selectedTimestampUtc != null) {
+            sqlDateFormat.format(Date(selectedTimestampUtc!!))
+        } else {
+            sqlDateFormat.format(Date())
+        }
 
-        sendOrderNotifications(orderNumber, orderSchedule)
+        val notes = binding.etNotes.text?.toString()?.trim() ?: ""
+        val total = (weight * pricePerKg).toLong()
+
+        sendOrderToSupabase(
+            userId = userId,
+            dateSqlStr = dateSqlStr,
+            dateDisplayStr = dateDisplayStr,
+            timeStr = timeStr,
+            notes = notes,
+            total = total,
+            retryCount = 0
+        )
     }
 
-    // Simpan setiap pesanan sebagai JSON agar dapat ditampilkan kembali di Riwayat.
-    private fun saveOrderToHistory(orderNumber: String, orderSchedule: String) {
-        val orderPrefs = getSharedPreferences("order_pref", MODE_PRIVATE)
-        val orders = try {
-            JSONArray(orderPrefs.getString("order_list", "[]"))
-        } catch (exception: org.json.JSONException) {
-            throw IllegalStateException("Data riwayat pesanan tidak valid", exception)
+    private fun sendOrderToSupabase(
+        userId: Long,
+        dateSqlStr: String,
+        dateDisplayStr: String,
+        timeStr: String,
+        notes: String,
+        total: Long,
+        retryCount: Int
+    ) {
+        val randomCode = "#KL-${(1000..9999).random()}"
+        val pesananRequest = PesananRequest(
+            kode = randomCode,
+            userId = userId,
+            layanan = serviceName,
+            jumlah = weight,
+            satuan = quantityUnit(),
+            total = total,
+            alamat = selectedAlamatLengkap,
+            tanggalJemput = dateSqlStr,
+            jamJemput = timeStr,
+            catatan = notes,
+            status = "Menunggu dijemput"
+        )
+
+        binding.btnOrder.isEnabled = false
+        lifecycleScope.launch {
+            val result = safeApiCall { SupabaseClient.instance.createPesanan(pesananRequest) }
+            binding.btnOrder.isEnabled = true
+
+            when (result) {
+                is ApiResult.Success -> {
+                    val createdPesanan = result.data.firstOrNull()
+                    val orderDbId = createdPesanan?.id
+                    val orderNumber = createdPesanan?.kode ?: randomCode
+                    val orderSchedule = "$dateDisplayStr, $timeStr"
+
+                    // Simpan ringkasan pesanan aktif ke SharedPreferences
+                    val orderPrefs = getSharedPreferences("order_pref", MODE_PRIVATE)
+                    orderPrefs.edit().apply {
+                        putString("last_order_id", orderNumber)
+                        putString("last_order_jadwal", orderSchedule)
+                        putString("last_order_service", serviceName)
+                        putString("last_order_status", "Menunggu dijemput")
+                        apply()
+                    }
+
+                    sendOrderNotifications(orderNumber, orderSchedule, orderDbId)
+                }
+                is ApiResult.Error -> {
+                    if (result.code == 409 && retryCount < 3) {
+                        // Retry jika terjadi duplikasi kode
+                        sendOrderToSupabase(userId, dateSqlStr, dateDisplayStr, timeStr, notes, total, retryCount + 1)
+                    } else {
+                        MaterialAlertDialogBuilder(this@OrderActivity)
+                            .setTitle("Gagal Membuat Pesanan")
+                            .setMessage(result.message)
+                            .setPositiveButton("OK") { dialog, _ -> dialog.dismiss() }
+                            .show()
+                    }
+                }
+            }
         }
-        val total = weight * pricePerKg
-        val order = JSONObject().apply {
-            put("id", orderNumber)
-            put("layanan", serviceName)
-            put("jumlah", "${weight} ${quantityUnit()}")
-            put("jadwal", orderSchedule)
-            put("total", formatRupiah(total))
-            put("status", "Menunggu dijemput")
-        }
-        orders.put(order)
-        orderPrefs.edit().putString("order_list", orders.toString()).apply()
     }
 
-    private fun sendOrderNotifications(orderNumber: String, orderSchedule: String) {
+    private fun sendOrderNotifications(orderNumber: String, orderSchedule: String, orderDbId: Long?) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 MaterialAlertDialogBuilder(this)
@@ -331,7 +439,7 @@ class OrderActivity : AppCompatActivity() {
             }
         }
 
-        triggerNotifications(orderNumber, orderSchedule)
+        triggerNotifications(orderNumber, orderSchedule, orderDbId)
     }
 
     private val requestPermissionLauncher = registerForActivityResult(
@@ -342,13 +450,13 @@ class OrderActivity : AppCompatActivity() {
         val orderSchedule = orderPrefs.getString("last_order_jadwal", "") ?: ""
 
         if (isGranted) {
-            triggerNotifications(orderNumber, orderSchedule)
+            triggerNotifications(orderNumber, orderSchedule, null)
         } else {
             finishOrderProcess(orderNumber)
         }
     }
 
-    private fun triggerNotifications(orderNumber: String, orderSchedule: String) {
+    private fun triggerNotifications(orderNumber: String, orderSchedule: String, orderDbId: Long?) {
         NotificationHelper.showOrderNotification(
             this,
             "Pesanan Diterima",
@@ -360,6 +468,12 @@ class OrderActivity : AppCompatActivity() {
             delay(10000)
             val orderPrefs = getSharedPreferences("order_pref", Context.MODE_PRIVATE)
             orderPrefs.edit().putString("last_order_status", "Sedang diproses").apply()
+
+            if (orderDbId != null) {
+                safeApiCall {
+                    SupabaseClient.instance.updatePesanan("eq.$orderDbId", mapOf("status" to "Diproses"))
+                }
+            }
 
             NotificationHelper.showOrderNotification(
                 this@OrderActivity,

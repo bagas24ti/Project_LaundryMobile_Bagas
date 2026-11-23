@@ -14,9 +14,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import com.example.project_laundry_bagas.R
+import com.example.project_laundry_bagas.data.remote.ApiResult
+import com.example.project_laundry_bagas.data.remote.Pesanan
+import com.example.project_laundry_bagas.data.remote.SupabaseClient
+import com.example.project_laundry_bagas.data.remote.safeApiCall
 import com.example.project_laundry_bagas.databinding.FragmentHomeBinding
+import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment() {
 
@@ -115,22 +121,62 @@ class HomeFragment : Fragment() {
     }
 
     private fun updateActiveOrderCard() {
-        val orderPrefs = requireContext().getSharedPreferences("order_pref", Context.MODE_PRIVATE)
-        val lastOrderId = orderPrefs.getString("last_order_id", null)
-        val lastOrderJadwal = orderPrefs.getString("last_order_jadwal", null)
-        val lastOrderStatus = orderPrefs.getString("last_order_status", null)
-        val lastOrderService = orderPrefs.getString("last_order_service", "Cuci Regular")
+        val sharedPref = requireContext().getSharedPreferences("user_pref", Context.MODE_PRIVATE)
+        val userId = sharedPref.getLong("user_id", -1L)
 
-        if (lastOrderId != null && lastOrderJadwal != null && lastOrderStatus != null) {
-            binding.tvOrderId.text = "No. Pesanan: $lastOrderId"
-            binding.tvOrderStatus.text = lastOrderStatus
-            binding.tvOrderService.text = "Layanan: $lastOrderService"
-            binding.tvOrderDate.text = "Jadwal: $lastOrderJadwal"
-        } else {
+        if (userId == -1L) {
             binding.tvOrderId.text = "Belum Ada Pesanan"
             binding.tvOrderStatus.text = "Kosong"
-            binding.tvOrderService.text = "Belum ada pesanan aktif"
+            binding.tvOrderService.text = "Belum ada pesanan aktif (Mode Tamu)"
             binding.tvOrderDate.text = "Silakan buat pesanan baru"
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = safeApiCall {
+                SupabaseClient.instance.getPesanan(userIdFilter = "eq.$userId", order = "created_at.desc")
+            }
+            if (_binding == null) return@launch
+
+            when (result) {
+                is ApiResult.Success<List<Pesanan>> -> {
+                    val activeOrder = result.data.firstOrNull {
+                        it.status.equals("Menunggu dijemput", ignoreCase = true) ||
+                                it.status.equals("Diproses", ignoreCase = true)
+                    }
+
+                    if (activeOrder != null) {
+                        binding.tvOrderId.text = "No. Pesanan: ${activeOrder.kode ?: "#KL-${activeOrder.id}"}"
+                        binding.tvOrderStatus.text = activeOrder.status ?: "Aktif"
+                        binding.tvOrderService.text = "Layanan: ${activeOrder.layanan}"
+                        binding.tvOrderDate.text = "Jadwal: ${activeOrder.tanggalJemput}, ${activeOrder.jamJemput}"
+                    } else {
+                        binding.tvOrderId.text = "Belum Ada Pesanan"
+                        binding.tvOrderStatus.text = "Kosong"
+                        binding.tvOrderService.text = "Belum ada pesanan aktif"
+                        binding.tvOrderDate.text = "Silakan buat pesanan baru"
+                    }
+                }
+                is ApiResult.Error -> {
+                    val orderPrefs = requireContext().getSharedPreferences("order_pref", Context.MODE_PRIVATE)
+                    val lastOrderId = orderPrefs.getString("last_order_id", null)
+                    val lastOrderJadwal = orderPrefs.getString("last_order_jadwal", null)
+                    val lastOrderStatus = orderPrefs.getString("last_order_status", null)
+                    val lastOrderService = orderPrefs.getString("last_order_service", "Cuci Regular")
+
+                    if (lastOrderId != null && lastOrderJadwal != null && lastOrderStatus != null) {
+                        binding.tvOrderId.text = "No. Pesanan: $lastOrderId"
+                        binding.tvOrderStatus.text = lastOrderStatus
+                        binding.tvOrderService.text = "Layanan: $lastOrderService"
+                        binding.tvOrderDate.text = "Jadwal: $lastOrderJadwal"
+                    } else {
+                        binding.tvOrderId.text = "Belum Ada Pesanan"
+                        binding.tvOrderStatus.text = "Kosong"
+                        binding.tvOrderService.text = "Belum ada pesanan aktif"
+                        binding.tvOrderDate.text = "Silakan buat pesanan baru"
+                    }
+                }
+            }
         }
     }
 

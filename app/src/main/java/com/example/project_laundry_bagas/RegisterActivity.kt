@@ -7,8 +7,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.project_laundry_bagas.data.remote.ApiResult
+import com.example.project_laundry_bagas.data.remote.User
+import com.example.project_laundry_bagas.data.remote.SupabaseClient
+import com.example.project_laundry_bagas.data.remote.safeApiCall
 import com.example.project_laundry_bagas.databinding.ActivityRegisterBinding
-import kotlin.jvm.java
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
 
 class RegisterActivity : AppCompatActivity() {
 
@@ -31,6 +37,7 @@ class RegisterActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener {
             finish()
         }
+
         binding.btnDaftar.setOnClickListener {
             val nama = binding.etNama.text.toString().trim()
             val phone = binding.etPhone.text.toString().trim()
@@ -42,15 +49,51 @@ class RegisterActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            // Kirim data ke halaman verifikasi OTP
-            val intent = Intent(this, OtpActivity::class.java).apply {
-                putExtra("nama", nama)
-                putExtra("phone", phone)
-                putExtra("username", username)
-                putExtra("password", password)
+            // Cek ketersediaan username ke Supabase sebelum lanjut ke OTP
+            binding.btnDaftar.isEnabled = false
+            lifecycleScope.launch {
+                val result = safeApiCall {
+                    SupabaseClient.instance.getUsers(usernameFilter = "eq.$username")
+                }
+                binding.btnDaftar.isEnabled = true
+
+                if (isFinishing || isDestroyed) return@launch
+
+                when (result) {
+                    is ApiResult.Success<List<User>> -> {
+                        if (result.data.isNotEmpty()) {
+                            MaterialAlertDialogBuilder(this@RegisterActivity)
+                                .setTitle("Registrasi Gagal")
+                                .setMessage("Username sudah dipakai")
+                                .setPositiveButton("OK") { dialog, _ -> dialog.dismiss() }
+                                .show()
+                        } else {
+                            val intent = Intent(this@RegisterActivity, OtpActivity::class.java).apply {
+                                putExtra("nama", nama)
+                                putExtra("phone", phone)
+                                putExtra("username", username)
+                                putExtra("password", password)
+                            }
+                            startActivity(intent)
+                        }
+                    }
+                    is ApiResult.Error -> {
+                        val dialogTitle = if (result.message.contains("Tidak ada koneksi internet", ignoreCase = true)) {
+                            "Kesalahan Koneksi"
+                        } else {
+                            "Gagal Memeriksa Username"
+                        }
+
+                        MaterialAlertDialogBuilder(this@RegisterActivity)
+                            .setTitle(dialogTitle)
+                            .setMessage(result.message)
+                            .setPositiveButton("OK") { dialog, _ -> dialog.dismiss() }
+                            .show()
+                    }
+                }
             }
-            startActivity(intent)
         }
+
         ViewCompat.setOnApplyWindowInsetsListener(binding.main) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
