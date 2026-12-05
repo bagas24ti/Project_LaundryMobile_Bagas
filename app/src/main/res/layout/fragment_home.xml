@@ -1,58 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/kilau_background"
-    android:orientation="vertical"
     tools:context=".home.HomeFragment">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <!-- Header Wave Layered (BAGIAN E) -->
+    <View
+        android:id="@+id/background_header"
+        android:layout_width="0dp"
+        android:layout_height="260dp"
+        android:background="@drawable/bg_header_wave_layered"
+        android:importantForAccessibility="no"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar"
+        android:layout_width="0dp"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@android:color/transparent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
+        app:subtitleTextColor="#D1E2FF"
+        app:title="@string/title_beranda"
+        app:titleTextColor="@color/kilau_white" />
+
+    <TextView
+        android:id="@+id/tvHeaderSubtitle"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_home_header"
-        android:orientation="vertical"
-        android:paddingBottom="18dp">
-
-        <androidx.appcompat.widget.Toolbar
-            android:id="@+id/toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="@android:color/transparent"
-            app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
-            app:subtitleTextColor="#D1E2FF"
-            app:title="@string/title_beranda"
-            app:titleTextColor="@color/kilau_white" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="@font/plus_jakarta_sans_bold"
-            android:paddingHorizontal="20dp"
-            android:text="Laundry bersih, hari lebih ringan."
-            android:textColor="@color/kilau_white"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:fontFamily="@font/plus_jakarta_sans_bold"
+        android:text="Laundry bersih, hari lebih ringan."
+        android:textColor="@color/kilau_white"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar" />
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/nested_scroll_view"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="@drawable/bg_home_sheet"
+        android:layout_marginTop="16dp"
         android:clipToPadding="false"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvHeaderSubtitle">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
-            android:paddingTop="20dp"
             android:paddingBottom="24dp">
 
+            <!-- Layanan Utama -->
             <TextView
                 android:id="@+id/tv_title_layanan"
                 android:layout_width="match_parent"
@@ -72,6 +85,125 @@
                 android:overScrollMode="never"
                 tools:listitem="@layout/item_layanan" />
 
+            <!-- MENU CEPAT (GRIDLAYOUT BAGIAN F) -->
+            <TextView
+                android:id="@+id/tv_title_menu_cepat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:fontFamily="@font/plus_jakarta_sans_bold"
+                android:text="Menu Cepat"
+                android:textColor="@color/kilau_navy"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <androidx.gridlayout.widget.GridLayout
+                android:id="@+id/gridMenuCepat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                app:columnCount="3"
+                app:useDefaultMargins="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnQuickPesan"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
+                    android:paddingVertical="10dp"
+                    android:text="🧺\nPesan"
+                    android:textColor="@color/kilau_navy"
+                    android:textSize="13sp"
+                    app:cornerRadius="12dp"
+                    app:layout_columnWeight="1"
+                    app:layout_gravity="fill_horizontal"
+                    app:strokeColor="@color/kilau_border"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnQuickRiwayat"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
+                    android:paddingVertical="10dp"
+                    android:text="🕘\nRiwayat"
+                    android:textColor="@color/kilau_navy"
+                    android:textSize="13sp"
+                    app:cornerRadius="12dp"
+                    app:layout_columnWeight="1"
+                    app:layout_gravity="fill_horizontal"
+                    app:strokeColor="@color/kilau_border"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnQuickAlamat"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
+                    android:paddingVertical="10dp"
+                    android:text="📍\nAlamat"
+                    android:textColor="@color/kilau_navy"
+                    android:textSize="13sp"
+                    app:cornerRadius="12dp"
+                    app:layout_columnWeight="1"
+                    app:layout_gravity="fill_horizontal"
+                    app:strokeColor="@color/kilau_border"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnQuickInfo"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
+                    android:paddingVertical="10dp"
+                    android:text="ℹ️\nInformasi"
+                    android:textColor="@color/kilau_navy"
+                    android:textSize="13sp"
+                    app:cornerRadius="12dp"
+                    app:layout_columnWeight="1"
+                    app:layout_gravity="fill_horizontal"
+                    app:strokeColor="@color/kilau_border"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnQuickPanduan"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
+                    android:paddingVertical="10dp"
+                    android:text="🎓\nPanduan"
+                    android:textColor="@color/kilau_navy"
+                    android:textSize="13sp"
+                    app:cornerRadius="12dp"
+                    app:layout_columnWeight="1"
+                    app:layout_gravity="fill_horizontal"
+                    app:strokeColor="@color/kilau_border"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnQuickTips"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
+                    android:paddingVertical="10dp"
+                    android:text="💡\nTips"
+                    android:textColor="@color/kilau_navy"
+                    android:textSize="13sp"
+                    app:cornerRadius="12dp"
+                    app:layout_columnWeight="1"
+                    app:layout_gravity="fill_horizontal"
+                    app:strokeColor="@color/kilau_border"
+                    app:strokeWidth="1dp" />
+
+            </androidx.gridlayout.widget.GridLayout>
+
+            <!-- Banner Promo -->
             <LinearLayout
                 android:id="@+id/banner_promo"
                 android:layout_width="match_parent"
@@ -189,29 +321,20 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <androidx.appcompat.widget.AppCompatButton
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_buat_pesanan"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="18dp"
-                android:background="@drawable/bg_button_primary"
+                android:backgroundTint="@color/kilau_primary"
                 android:fontFamily="@font/plus_jakarta_sans_bold"
                 android:text="@string/btn_buat_pesanan_baru"
                 android:textColor="@color/kilau_white"
                 android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                app:cornerRadius="12dp" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btn_tips_pakaian"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_button_yellow"
-                android:fontFamily="@font/plus_jakarta_sans_bold"
-                android:text="@string/btn_tips_pakaian"
-                android:textColor="@color/kilau_navy"
-                android:textSize="15sp"
-                android:textStyle="bold" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-</LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

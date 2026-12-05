@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
@@ -7,20 +8,20 @@
     android:background="@color/kilau_background"
     tools:context=".AuthActivity">
 
-    <!-- Header Gradient Box -->
+    <!-- Header Half Circle (BAGIAN E) -->
     <RelativeLayout
         android:id="@+id/headerBox"
         android:layout_width="match_parent"
-        android:layout_height="220dp"
+        android:layout_height="200dp"
         android:layout_alignParentTop="true"
-        android:background="@drawable/bg_splash_gradient">
+        android:background="@drawable/bg_header_half_circle">
 
         <FrameLayout
             android:id="@+id/authLogoBox"
             android:layout_width="72dp"
             android:layout_height="72dp"
             android:layout_centerHorizontal="true"
-            android:layout_marginTop="40dp"
+            android:layout_marginTop="32dp"
             android:background="@drawable/bg_logo_box">
 
             <ImageView
@@ -47,7 +48,7 @@
 
     </RelativeLayout>
 
-    <!-- Form Container -->
+    <!-- Form Container (BAGIAN B) -->
     <RelativeLayout
         android:id="@+id/formCard"
         android:layout_width="match_parent"
@@ -80,68 +81,96 @@
             android:textSize="13sp" />
 
         <!-- Username Input -->
-        <EditText
-            android:id="@+id/etUsername"
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilUsername"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="wrap_content"
             android:layout_below="@id/lblSubWelcome"
-            android:layout_marginTop="24dp"
-            android:autofillHints="username"
-            android:background="@drawable/bg_input_field"
-            android:fontFamily="@font/plus_jakarta_sans_regular"
+            android:layout_marginTop="20dp"
             android:hint="@string/hint_username"
-            android:inputType="textPersonName"
-            android:paddingHorizontal="16dp"
-            android:singleLine="true"
-            android:textColor="@color/kilau_navy"
-            android:textColorHint="@color/kilau_muted"
-            android:textSize="14sp" />
+            app:boxCornerRadiusBottomEnd="12dp"
+            app:boxCornerRadiusBottomStart="12dp"
+            app:boxCornerRadiusTopEnd="12dp"
+            app:boxCornerRadiusTopStart="12dp"
+            app:boxStrokeColor="@color/kilau_primary"
+            app:errorEnabled="true"
+            app:hintTextColor="@color/kilau_primary"
+            app:startIconDrawable="@drawable/ic_person">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etUsername"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:autofillHints="username"
+                android:fontFamily="@font/plus_jakarta_sans_regular"
+                android:inputType="textPersonName"
+                android:singleLine="true"
+                android:textColor="@color/kilau_navy"
+                android:textSize="14sp" />
+
+        </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Password Input -->
-        <EditText
-            android:id="@+id/etPassword"
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilPassword"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_below="@id/etUsername"
-            android:layout_marginTop="12dp"
-            android:autofillHints="password"
-            android:background="@drawable/bg_input_field"
-            android:fontFamily="@font/plus_jakarta_sans_regular"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/tilUsername"
+            android:layout_marginTop="4dp"
             android:hint="@string/hint_password"
-            android:inputType="textPassword"
-            android:paddingHorizontal="16dp"
-            android:singleLine="true"
-            android:textColor="@color/kilau_navy"
-            android:textColorHint="@color/kilau_muted"
-            android:textSize="14sp" />
+            app:boxCornerRadiusBottomEnd="12dp"
+            app:boxCornerRadiusBottomStart="12dp"
+            app:boxCornerRadiusTopEnd="12dp"
+            app:boxCornerRadiusTopStart="12dp"
+            app:boxStrokeColor="@color/kilau_primary"
+            app:endIconMode="password_toggle"
+            app:errorEnabled="true"
+            app:hintTextColor="@color/kilau_primary">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:autofillHints="password"
+                android:fontFamily="@font/plus_jakarta_sans_regular"
+                android:inputType="textPassword"
+                android:singleLine="true"
+                android:textColor="@color/kilau_navy"
+                android:textSize="14sp" />
+
+        </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Login Button -->
-        <androidx.appcompat.widget.AppCompatButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogin"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:layout_below="@id/etPassword"
-            android:layout_marginTop="24dp"
-            android:background="@drawable/bg_button_blue"
-            android:fontFamily="@font/plus_jakarta_sans_semibold"
+            android:layout_below="@id/tilPassword"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="@color/kilau_primary"
+            android:fontFamily="@font/plus_jakarta_sans_bold"
             android:text="@string/btn_login"
             android:textColor="@color/kilau_white"
             android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            app:cornerRadius="12dp" />
 
         <!-- Register Button -->
-        <androidx.appcompat.widget.AppCompatButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRegister"
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_below="@id/btnLogin"
             android:layout_marginTop="12dp"
-            android:background="@drawable/bg_button_yellow"
-            android:fontFamily="@font/plus_jakarta_sans_semibold"
+            android:backgroundTint="@color/kilau_yellow"
+            android:fontFamily="@font/plus_jakarta_sans_bold"
             android:text="@string/btn_register"
             android:textColor="@color/kilau_navy"
             android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            app:cornerRadius="12dp" />
 
         <!-- Register Link -->
         <TextView

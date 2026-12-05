@@ -9,6 +9,10 @@
         android:icon="@drawable/ic_history"
         android:title="Riwayat" />
     <item
+        android:id="@+id/note"
+        android:icon="@drawable/ic_edit"
+        android:title="Catatan" />
+    <item
         android:id="@+id/profil"
         android:icon="@drawable/ic_person"
         android:title="Profil" />

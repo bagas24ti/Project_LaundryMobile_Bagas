@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.example.project_laundry_bagas.data.remote.ApiResult
 import com.example.project_laundry_bagas.data.remote.SupabaseClient
@@ -51,24 +52,18 @@ class OtpActivity : AppCompatActivity() {
 
         binding.tvInfo.text = "Masukkan kode OTP untuk nomor $phone (OTP sama dengan no HP)"
 
+        binding.etOtp.doOnTextChanged { _, _, _, _ -> binding.tilOtp.error = null }
+
         binding.btnVerifikasi.setOnClickListener {
             val otp = binding.etOtp.text.toString().trim()
 
             if (otp.isEmpty()) {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle("Verifikasi Gagal")
-                    .setMessage("Kode OTP tidak boleh kosong")
-                    .setPositiveButton("OK") { dialog, _ -> dialog.dismiss() }
-                    .show()
+                binding.tilOtp.error = "Kode OTP tidak boleh kosong"
                 return@setOnClickListener
             }
 
             if (otp != phone) {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle("Verifikasi Gagal")
-                    .setMessage("Kode OTP salah. Harus sama dengan nomor HP")
-                    .setPositiveButton("OK") { dialog, _ -> dialog.dismiss() }
-                    .show()
+                binding.tilOtp.error = "Kode OTP salah. Harus sama dengan nomor HP"
                 return@setOnClickListener
             }
 

@@ -73,6 +73,18 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".PusatInformasiActivity"
+            android:exported="false"
+            android:parentActivityName=".BaseActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".note.NoteFormActivity"
+            android:exported="false"
+            android:parentActivityName=".BaseActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".onboarding.OnboardingActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

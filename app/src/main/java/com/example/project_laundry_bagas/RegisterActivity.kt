@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.example.project_laundry_bagas.data.remote.ApiResult
 import com.example.project_laundry_bagas.data.remote.User
@@ -38,16 +39,35 @@ class RegisterActivity : AppCompatActivity() {
             finish()
         }
 
+        binding.etNama.doOnTextChanged { _, _, _, _ -> binding.tilNama.error = null }
+        binding.etPhone.doOnTextChanged { _, _, _, _ -> binding.tilPhone.error = null }
+        binding.etUsername.doOnTextChanged { _, _, _, _ -> binding.tilUsername.error = null }
+        binding.etPassword.doOnTextChanged { _, _, _, _ -> binding.tilPassword.error = null }
+
         binding.btnDaftar.setOnClickListener {
             val nama = binding.etNama.text.toString().trim()
             val phone = binding.etPhone.text.toString().trim()
             val username = binding.etUsername.text.toString().trim()
             val password = binding.etPassword.text.toString().trim()
 
-            if (nama.isEmpty() || phone.isEmpty() || username.isEmpty() || password.isEmpty()) {
-                Toast.makeText(this, "Semua kolom wajib diisi", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+            var isValid = true
+            if (nama.isEmpty()) {
+                binding.tilNama.error = "Nama wajib diisi"
+                isValid = false
             }
+            if (phone.isEmpty()) {
+                binding.tilPhone.error = "No. Handphone wajib diisi"
+                isValid = false
+            }
+            if (username.isEmpty()) {
+                binding.tilUsername.error = "Username wajib diisi"
+                isValid = false
+            }
+            if (password.isEmpty()) {
+                binding.tilPassword.error = "Password wajib diisi"
+                isValid = false
+            }
+            if (!isValid) return@setOnClickListener
 
             // Cek ketersediaan username ke Supabase sebelum lanjut ke OTP
             binding.btnDaftar.isEnabled = false

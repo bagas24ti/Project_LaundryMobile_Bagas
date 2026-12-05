@@ -16,12 +16,16 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
+import com.example.project_laundry_bagas.AlamatActivity
+import com.example.project_laundry_bagas.BaseActivity
+import com.example.project_laundry_bagas.PusatInformasiActivity
 import com.example.project_laundry_bagas.R
 import com.example.project_laundry_bagas.data.remote.ApiResult
 import com.example.project_laundry_bagas.data.remote.Pesanan
 import com.example.project_laundry_bagas.data.remote.SupabaseClient
 import com.example.project_laundry_bagas.data.remote.safeApiCall
 import com.example.project_laundry_bagas.databinding.FragmentHomeBinding
+import com.example.project_laundry_bagas.onboarding.OnboardingActivity
 import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment() {
@@ -104,14 +108,39 @@ class HomeFragment : Fragment() {
             startActivity(intent)
         }
 
-        binding.btnBuatPesanan.setOnClickListener {
+        // Quick Menu Click Listeners (BAGIAN F)
+        binding.btnQuickPesan.setOnClickListener {
             startActivity(Intent(requireContext(), OrderActivity::class.java).apply {
                 putExtra("extra_layanan", "Kiloan")
             })
         }
 
-        binding.btnTipsPakaian.setOnClickListener {
+        binding.btnQuickRiwayat.setOnClickListener {
+            (requireActivity() as? BaseActivity)?.selectBottomNavTab(R.id.riwayat)
+        }
+
+        binding.btnQuickAlamat.setOnClickListener {
+            startActivity(Intent(requireContext(), AlamatActivity::class.java))
+        }
+
+        binding.btnQuickInfo.setOnClickListener {
+            startActivity(Intent(requireContext(), PusatInformasiActivity::class.java))
+        }
+
+        binding.btnQuickPanduan.setOnClickListener {
+            startActivity(Intent(requireContext(), OnboardingActivity::class.java).apply {
+                putExtra(OnboardingActivity.EXTRA_FROM_PROFILE, true)
+            })
+        }
+
+        binding.btnQuickTips.setOnClickListener {
             startActivity(Intent(requireContext(), WebViewActivity::class.java))
+        }
+
+        binding.btnBuatPesanan.setOnClickListener {
+            startActivity(Intent(requireContext(), OrderActivity::class.java).apply {
+                putExtra("extra_layanan", "Kiloan")
+            })
         }
     }
 

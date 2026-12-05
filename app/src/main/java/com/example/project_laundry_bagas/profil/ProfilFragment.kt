@@ -16,10 +16,10 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import com.example.project_laundry_bagas.AlamatActivity
 import com.example.project_laundry_bagas.AuthActivity
+import com.example.project_laundry_bagas.PusatInformasiActivity
 import com.example.project_laundry_bagas.R
 import com.example.project_laundry_bagas.databinding.FragmentProfilBinding
 import com.example.project_laundry_bagas.home.WebViewActivity
-import com.example.project_laundry_bagas.onboarding.OnboardingActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class ProfilFragment : Fragment() {
@@ -98,9 +98,7 @@ class ProfilFragment : Fragment() {
             startActivity(intent)
         }
         binding.btnMenuBantuan.setOnClickListener {
-            startActivity(Intent(requireContext(), OnboardingActivity::class.java).apply {
-                putExtra(OnboardingActivity.EXTRA_FROM_PROFILE, true)
-            })
+            startActivity(Intent(requireContext(), PusatInformasiActivity::class.java))
         }
 
         // Logout

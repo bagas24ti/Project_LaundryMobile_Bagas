@@ -6,9 +6,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.example.project_laundry_bagas.data.remote.ApiResult
 import com.example.project_laundry_bagas.data.remote.SupabaseClient
+import com.example.project_laundry_bagas.data.remote.User
 import com.example.project_laundry_bagas.data.remote.safeApiCall
 import com.example.project_laundry_bagas.databinding.ActivityAuthBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -30,18 +32,23 @@ class AuthActivity : AppCompatActivity() {
             insets
         }
 
+        binding.etUsername.doOnTextChanged { _, _, _, _ -> binding.tilUsername.error = null }
+        binding.etPassword.doOnTextChanged { _, _, _, _ -> binding.tilPassword.error = null }
+
         binding.btnLogin.setOnClickListener {
             val username = binding.etUsername.text.toString().trim()
             val password = binding.etPassword.text.toString().trim()
 
+            var isValid = true
             if (username.isEmpty()) {
-                binding.etUsername.error = "Username wajib diisi"
-                return@setOnClickListener
+                binding.tilUsername.error = "Username wajib diisi"
+                isValid = false
             }
             if (password.isEmpty()) {
-                binding.etPassword.error = "Kata sandi wajib diisi"
-                return@setOnClickListener
+                binding.tilPassword.error = "Kata sandi wajib diisi"
+                isValid = false
             }
+            if (!isValid) return@setOnClickListener
 
             binding.btnLogin.isEnabled = false
             lifecycleScope.launch {
@@ -55,7 +62,7 @@ class AuthActivity : AppCompatActivity() {
                 binding.btnLogin.isEnabled = true
 
                 when (result) {
-                    is ApiResult.Success -> {
+                    is ApiResult.Success<List<User>> -> {
                         if (result.data.isNotEmpty()) {
                             val user = result.data.first()
                             val sharedPref = getSharedPreferences("user_pref", MODE_PRIVATE)
@@ -70,7 +77,6 @@ class AuthActivity : AppCompatActivity() {
                             startActivity(Intent(this@AuthActivity, BaseActivity::class.java))
                             finish()
                         } else if (username == password) {
-                            // Mode tamu jika username == password dan tidak ada di Supabase
                             val sharedPref = getSharedPreferences("user_pref", MODE_PRIVATE)
                             sharedPref.edit().apply {
                                 putBoolean("isLogin", true)
@@ -91,7 +97,6 @@ class AuthActivity : AppCompatActivity() {
                     }
                     is ApiResult.Error -> {
                         if (username == password) {
-                            // Offline / Error mode tamu fallback
                             val sharedPref = getSharedPreferences("user_pref", MODE_PRIVATE)
                             sharedPref.edit().apply {
                                 putBoolean("isLogin", true)

@@ -8,6 +8,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import com.example.project_laundry_bagas.databinding.ActivityBaseBinding
 import com.example.project_laundry_bagas.home.HomeFragment
+import com.example.project_laundry_bagas.note.NoteFragment
 import com.example.project_laundry_bagas.profil.ProfilFragment
 import com.example.project_laundry_bagas.riwayat.RiwayatFragment
 
@@ -21,6 +22,7 @@ class BaseActivity : AppCompatActivity() {
         binding = ActivityBaseBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Pengaturan padding insets agar bottom navigation bar tetap rapi
         ViewCompat.setOnApplyWindowInsetsListener(binding.main) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
@@ -31,6 +33,7 @@ class BaseActivity : AppCompatActivity() {
             replaceFragment(HomeFragment())
         }
 
+        // Penanganan navigasi 4 tab BottomNavigationView (Home, Riwayat, Note, Profil)
         binding.bottomNavView.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.home -> {
@@ -41,6 +44,10 @@ class BaseActivity : AppCompatActivity() {
                     replaceFragment(RiwayatFragment())
                     true
                 }
+                R.id.note -> {
+                    replaceFragment(NoteFragment())
+                    true
+                }
                 R.id.profil -> {
                     replaceFragment(ProfilFragment())
                     true
@@ -48,6 +55,10 @@ class BaseActivity : AppCompatActivity() {
                 else -> false
             }
         }
+    }
+
+    fun selectBottomNavTab(itemId: Int) {
+        binding.bottomNavView.selectedItemId = itemId
     }
 
     private fun replaceFragment(fragment: Fragment) {

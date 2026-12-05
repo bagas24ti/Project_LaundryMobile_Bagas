@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:padding="16dp">
 
-            <!-- 1. LAYANAN -->
+            <!-- 1. LAYANAN (CHIP + CHIPGROUP BAGIAN C) -->
             <TextView
                 android:id="@+id/lbl_layanan"
                 android:layout_width="wrap_content"
@@ -51,11 +51,71 @@
                 android:textColor="@color/kilau_muted"
                 android:textSize="11sp" />
 
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupLayanan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@id/lbl_layanan"
+                android:layout_marginTop="6dp"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipKiloan"
+                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:fontFamily="@font/plus_jakarta_sans_medium"
+                    android:text="Kiloan"
+                    android:textColor="@color/chip_text_selector"
+                    app:chipBackgroundColor="@color/chip_bg_selector"
+                    app:chipStrokeColor="@color/kilau_border"
+                    app:chipStrokeWidth="1dp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSatuan"
+                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta_sans_medium"
+                    android:text="Satuan"
+                    android:textColor="@color/chip_text_selector"
+                    app:chipBackgroundColor="@color/chip_bg_selector"
+                    app:chipStrokeColor="@color/kilau_border"
+                    app:chipStrokeWidth="1dp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipExpress"
+                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta_sans_medium"
+                    android:text="Express"
+                    android:textColor="@color/chip_text_selector"
+                    app:chipBackgroundColor="@color/chip_bg_selector"
+                    app:chipStrokeColor="@color/kilau_border"
+                    app:chipStrokeWidth="1dp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSepatu"
+                    style="@style/Widget.MaterialComponents.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta_sans_medium"
+                    android:text="Sepatu"
+                    android:textColor="@color/chip_text_selector"
+                    app:chipBackgroundColor="@color/chip_bg_selector"
+                    app:chipStrokeColor="@color/kilau_border"
+                    app:chipStrokeWidth="1dp" />
+
+            </com.google.android.material.chip.ChipGroup>
+
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_layanan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/lbl_layanan"
+                android:layout_below="@id/chipGroupLayanan"
                 android:layout_marginTop="6dp"
                 app:cardBackgroundColor="@color/kilau_white"
                 app:cardCornerRadius="12dp"
@@ -376,25 +436,46 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 5. CATATAN -->
-            <TextView
-                android:id="@+id/lbl_catatan"
-                android:layout_width="wrap_content"
+            <!-- 5. CATATAN & INTEGRASI ROOM (LANGKAH 7) -->
+            <RelativeLayout
+                android:id="@+id/layout_catatan_header"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_below="@id/card_jadwal"
-                android:layout_alignParentStart="true"
-                android:layout_marginTop="18dp"
-                android:fontFamily="@font/plus_jakarta_sans_medium"
-                android:letterSpacing="0.05"
-                android:text="@string/label_catatan"
-                android:textColor="@color/kilau_muted"
-                android:textSize="11sp" />
+                android:layout_marginTop="18dp">
+
+                <TextView
+                    android:id="@+id/lbl_catatan"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/plus_jakarta_sans_medium"
+                    android:letterSpacing="0.05"
+                    android:text="@string/label_catatan"
+                    android:textColor="@color/kilau_muted"
+                    android:textSize="11sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnUseSavedNote"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/plus_jakarta_sans_semibold"
+                    android:paddingHorizontal="4dp"
+                    android:text="Pakai catatan tersimpan"
+                    android:textColor="@color/kilau_primary"
+                    android:textSize="12sp" />
+
+            </RelativeLayout>
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_catatan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/lbl_catatan"
+                android:layout_below="@id/layout_catatan_header"
                 android:layout_marginTop="6dp"
                 android:layout_marginBottom="110dp"
                 app:cardBackgroundColor="@color/kilau_white"
@@ -412,7 +493,7 @@
                         android:id="@+id/et_notes"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@null"
+                        android:background="@drawable/edit_text_background"
                         android:fontFamily="@font/plus_jakarta_sans_regular"
                         android:gravity="top"
                         android:hint="@string/notes_hint"

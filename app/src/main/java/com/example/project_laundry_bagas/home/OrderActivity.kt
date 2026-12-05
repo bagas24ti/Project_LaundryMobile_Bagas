@@ -16,14 +16,16 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
-import com.example.project_laundry_bagas.RegisterActivity
 import com.example.project_laundry_bagas.R
+import com.example.project_laundry_bagas.RegisterActivity
+import com.example.project_laundry_bagas.data.AppDatabase
 import com.example.project_laundry_bagas.data.remote.Alamat
 import com.example.project_laundry_bagas.data.remote.ApiResult
 import com.example.project_laundry_bagas.data.remote.PesananRequest
 import com.example.project_laundry_bagas.data.remote.SupabaseClient
 import com.example.project_laundry_bagas.data.remote.safeApiCall
 import com.example.project_laundry_bagas.databinding.ActivityOrderBinding
+import com.google.android.material.chip.Chip
 import com.google.android.material.datepicker.CalendarConstraints
 import com.google.android.material.datepicker.DateValidatorPointForward
 import com.google.android.material.datepicker.MaterialDatePicker
@@ -86,49 +88,59 @@ class OrderActivity : AppCompatActivity() {
         }
 
         val extraLayanan = intent.getStringExtra("extra_layanan") ?: intent.getStringExtra(EXTRA_SERVICE_NAME) ?: "Kiloan"
-        serviceName = when (extraLayanan) {
-            "Kiloan", "Cuci Kiloan" -> "Cuci Kiloan"
-            "Satuan", "Cuci Satuan" -> "Cuci Satuan"
-            "Express", "Cuci Express" -> "Cuci Express"
-            "Sepatu", "Cuci Sepatu" -> "Cuci Sepatu"
-            else -> "Cuci $extraLayanan"
-        }
-
-        pricePerKg = when (serviceName) {
-            "Cuci Satuan" -> intent.getIntExtra(EXTRA_PRICE_PER_KG, 25000)
-            "Cuci Express" -> intent.getIntExtra(EXTRA_PRICE_PER_KG, 12000)
-            "Cuci Sepatu" -> intent.getIntExtra(EXTRA_PRICE_PER_KG, 30000)
-            else -> intent.getIntExtra(EXTRA_PRICE_PER_KG, 7000)
-        }
-
-        estimateDays = when (serviceName) {
-            "Cuci Satuan" -> "1-2 hari kerja"
-            "Cuci Express" -> "1 hari kerja"
-            "Cuci Sepatu" -> "2 hari kerja"
-            else -> intent.getStringExtra(EXTRA_ESTIMATE_DAYS) ?: "2-3 hari kerja"
-        }
 
         setSupportActionBar(binding.toolbar)
         supportActionBar?.apply {
             title = getString(R.string.title_buat_pesanan)
             setDisplayHomeAsUpEnabled(true)
-            setDisplayShowHomeEnabled(true)
-            setHomeAsUpIndicator(R.drawable.ic_arrow_back)
+            setDisplayShowShowHomeEnabledIfPossible()
         }
 
-        binding.tvServiceName.text = serviceName
-        binding.tvServiceDetail.text = getString(
-            R.string.service_detail_format,
-            formatRupiah(pricePerKg),
-            quantityUnit(),
-            estimateDays
-        )
+        // Setup ChipGroup Layanan
+        binding.chipGroupLayanan.setOnCheckedStateChangeListener { group, checkedIds ->
+            val checkedId = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
+            val chip = group.findViewById<Chip>(checkedId) ?: return@setOnCheckedStateChangeListener
+            val selectedName = chip.text.toString()
+            updateServiceFromChip(selectedName)
+        }
+
+        // Set initial chip check berdasarkan extra
+        when (extraLayanan) {
+            "Satuan", "Cuci Satuan" -> binding.chipGroupLayanan.check(R.id.chipSatuan)
+            "Express", "Cuci Express" -> binding.chipGroupLayanan.check(R.id.chipExpress)
+            "Sepatu", "Cuci Sepatu" -> binding.chipGroupLayanan.check(R.id.chipSepatu)
+            else -> binding.chipGroupLayanan.check(R.id.chipKiloan)
+        }
 
         selectedAlamatLengkap = getString(R.string.address_detail)
 
         // Pilih Alamat dari Supabase
         binding.cardAlamat.setOnClickListener {
             showAddressSelectionDialog()
+        }
+
+        // Integrasi Room Catatan Tersimpan (LANGKAH 7)
+        binding.btnUseSavedNote.setOnClickListener {
+            lifecycleScope.launch {
+                val db = AppDatabase.getInstance(this@OrderActivity)
+                val savedNotes = db.noteDao().getAll()
+                if (savedNotes.isEmpty()) {
+                    Toast.makeText(this@OrderActivity, "Belum ada catatan tersimpan", Toast.LENGTH_SHORT).show()
+                } else {
+                    val titles = savedNotes.map { it.title }.toTypedArray()
+                    MaterialAlertDialogBuilder(this@OrderActivity)
+                        .setTitle("Pilih catatan")
+                        .setItems(titles) { dialog, which ->
+                            val selectedNote = savedNotes[which]
+                            val existing = binding.etNotes.text?.toString() ?: ""
+                            val updated = if (existing.isBlank()) selectedNote.content else "$existing\n${selectedNote.content}"
+                            binding.etNotes.setText(updated)
+                            dialog.dismiss()
+                        }
+                        .setNegativeButton("Batal") { dialog, _ -> dialog.dismiss() }
+                        .show()
+                }
+            }
         }
 
         updateWeightUI()
@@ -166,6 +178,56 @@ class OrderActivity : AppCompatActivity() {
                 finish()
             }
         })
+    }
+
+    private fun setDisplayShowShowHomeEnabledIfPossible() {
+        supportActionBar?.setDisplayShowHomeEnabled(true)
+        supportActionBar?.setHomeAsUpIndicator(R.drawable.ic_arrow_back)
+    }
+
+    private fun updateServiceFromChip(selectedName: String) {
+        serviceName = when (selectedName) {
+            "Kiloan", "Cuci Kiloan" -> "Cuci Kiloan"
+            "Satuan", "Cuci Satuan" -> "Cuci Satuan"
+            "Express", "Cuci Express" -> "Cuci Express"
+            "Sepatu", "Cuci Sepatu" -> "Cuci Sepatu"
+            else -> "Cuci $selectedName"
+        }
+
+        pricePerKg = when (serviceName) {
+            "Cuci Satuan" -> 25000
+            "Cuci Express" -> 12000
+            "Cuci Sepatu" -> 30000
+            else -> 7000
+        }
+
+        estimateDays = when (serviceName) {
+            "Cuci Satuan" -> "1-2 hari kerja"
+            "Cuci Express" -> "1 hari kerja"
+            "Cuci Sepatu" -> "2 hari kerja"
+            else -> "2-3 hari kerja"
+        }
+
+        binding.tvServiceName.text = serviceName
+        binding.tvServiceDetail.text = getString(
+            R.string.service_detail_format,
+            formatRupiah(pricePerKg),
+            quantityUnit(),
+            estimateDays
+        )
+
+        binding.lblEstimasiBerat.text = when (serviceName) {
+            "Cuci Satuan" -> "JUMLAH ITEM"
+            "Cuci Sepatu" -> "JUMLAH PASANG"
+            else -> getString(R.string.label_estimasi_berat)
+        }
+        binding.tvWeightTitle.text = when (serviceName) {
+            "Cuci Satuan" -> "Jumlah pakaian"
+            "Cuci Sepatu" -> "Jumlah sepatu"
+            else -> getString(R.string.weight_title)
+        }
+
+        updateWeightUI()
     }
 
     private fun getUserId(): Long {
@@ -334,7 +396,6 @@ class OrderActivity : AppCompatActivity() {
             }
         }
 
-        // Format tanggal ke yyyy-MM-dd untuk PostgreSQL Supabase
         val sqlDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }
@@ -394,7 +455,6 @@ class OrderActivity : AppCompatActivity() {
                     val orderNumber = createdPesanan?.kode ?: randomCode
                     val orderSchedule = "$dateDisplayStr, $timeStr"
 
-                    // Simpan ringkasan pesanan aktif ke SharedPreferences
                     val orderPrefs = getSharedPreferences("order_pref", MODE_PRIVATE)
                     orderPrefs.edit().apply {
                         putString("last_order_id", orderNumber)
@@ -408,7 +468,6 @@ class OrderActivity : AppCompatActivity() {
                 }
                 is ApiResult.Error -> {
                     if (result.code == 409 && retryCount < 3) {
-                        // Retry jika terjadi duplikasi kode
                         sendOrderToSupabase(userId, dateSqlStr, dateDisplayStr, timeStr, notes, total, retryCount + 1)
                     } else {
                         MaterialAlertDialogBuilder(this@OrderActivity)
@@ -504,11 +563,9 @@ class OrderActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return if (item.itemId == android.R.id.home) {
-            onBackPressedDispatcher.onBackPressed()
-            true
-        } else {
-            super.onOptionsItemSelected(item)
+        return when (item.itemId) {
+            android.R.id.home -> { onBackPressedDispatcher.onBackPressed(); true }
+            else -> super.onOptionsItemSelected(item)
         }
     }
 }
