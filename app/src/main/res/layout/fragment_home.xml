@@ -169,7 +169,6 @@
                     app:strokeColor="@color/kilau_border"
                     app:strokeWidth="1dp" />
 
-                <!-- Tile Kamera & QR Menggantikan Panduan (LANGKAH 1) -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnQuickKameraQr"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
@@ -320,6 +319,21 @@
                     android:textColor="@color/kilau_navy"
                     android:textSize="13sp"
                     android:textStyle="bold" />
+
+                <!-- Tombol Konfirmasi Pesanan Diterima di Kartu Beranda (Tampil jika status Selesai) -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnHomeConfirmDiterima"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="@color/kilau_primary"
+                    android:fontFamily="@font/plus_jakarta_sans_bold"
+                    android:text="Pesanan Diterima"
+                    android:textColor="@color/kilau_white"
+                    android:textSize="13sp"
+                    android:visibility="gone"
+                    app:cornerRadius="10dp" />
+
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton

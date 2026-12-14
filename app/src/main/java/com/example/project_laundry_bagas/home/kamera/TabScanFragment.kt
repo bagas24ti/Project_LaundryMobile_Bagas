@@ -34,6 +34,9 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -199,11 +202,13 @@ class TabScanFragment : Fragment() {
                     is ApiResult.Success -> {
                         val pesanan = result.data.firstOrNull()
                         if (pesanan != null) {
+                            val formattedDiterima = formatUtcToLocalDisplay(pesanan.diterimaAt)
                             showOrderDetailsDialog(
                                 kode = pesanan.kode ?: code,
                                 layanan = pesanan.layanan ?: "-",
                                 status = pesanan.status ?: "Aktif",
-                                jadwal = "${pesanan.tanggalJemput}, ${pesanan.jamJemput}"
+                                jadwal = "${pesanan.tanggalJemput}, ${pesanan.jamJemput}",
+                                diterimaAt = formattedDiterima
                             )
                         } else {
                             showNotFoundDialog(code)
@@ -220,10 +225,13 @@ class TabScanFragment : Fragment() {
         }
     }
 
-    private fun showOrderDetailsDialog(kode: String, layanan: String, status: String, jadwal: String) {
+    private fun showOrderDetailsDialog(kode: String, layanan: String, status: String, jadwal: String, diterimaAt: String? = null) {
+        val message = "Kode: $kode\nLayanan: $layanan\nJadwal: $jadwal\nStatus: $status" +
+                if (!diterimaAt.isNullOrBlank()) "\nDiterima pada: $diterimaAt" else ""
+
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Detail Pesanan")
-            .setMessage("Kode: $kode\nLayanan: $layanan\nJadwal: $jadwal\nStatus: $status")
+            .setMessage(message)
             .setPositiveButton("Tutup") { dialog, _ ->
                 dialog.dismiss()
                 isDialogShowing = false
@@ -232,6 +240,24 @@ class TabScanFragment : Fragment() {
                 isDialogShowing = false
             }
             .show()
+    }
+
+    private fun formatUtcToLocalDisplay(utcString: String?): String? {
+        if (utcString.isNullOrBlank()) return null
+        return try {
+            val inputFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+            val cleanString = utcString.substringBefore(".").removeSuffix("Z")
+            val date = inputFormat.parse(cleanString) ?: return null
+            val localeID = Locale.Builder().setLanguage("id").setRegion("ID").build()
+            val outputFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", localeID).apply {
+                timeZone = TimeZone.getDefault()
+            }
+            outputFormat.format(date)
+        } catch (_: Exception) {
+            utcString
+        }
     }
 
     private fun showNotFoundDialog(kode: String) {

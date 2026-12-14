@@ -26,7 +26,12 @@ import com.example.project_laundry_bagas.data.remote.SupabaseClient
 import com.example.project_laundry_bagas.data.remote.safeApiCall
 import com.example.project_laundry_bagas.databinding.FragmentHomeBinding
 import com.example.project_laundry_bagas.home.kamera.KameraQrActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 class HomeFragment : Fragment() {
 
@@ -157,6 +162,7 @@ class HomeFragment : Fragment() {
             binding.tvOrderStatus.text = "Kosong"
             binding.tvOrderService.text = "Belum ada pesanan aktif (Mode Tamu)"
             binding.tvOrderDate.text = "Silakan buat pesanan baru"
+            binding.btnHomeConfirmDiterima.visibility = View.GONE
             return
         }
 
@@ -168,21 +174,41 @@ class HomeFragment : Fragment() {
 
             when (result) {
                 is ApiResult.Success<List<Pesanan>> -> {
-                    val activeOrder = result.data.firstOrNull {
-                        it.status.equals("Menunggu dijemput", ignoreCase = true) ||
-                                it.status.equals("Diproses", ignoreCase = true)
-                    }
+                    val latestOrder = result.data.firstOrNull()
 
-                    if (activeOrder != null) {
-                        binding.tvOrderId.text = "No. Pesanan: ${activeOrder.kode ?: "#KL-${activeOrder.id}"}"
-                        binding.tvOrderStatus.text = activeOrder.status ?: "Aktif"
-                        binding.tvOrderService.text = "Layanan: ${activeOrder.layanan}"
-                        binding.tvOrderDate.text = "Jadwal: ${activeOrder.tanggalJemput}, ${activeOrder.jamJemput}"
+                    if (latestOrder != null) {
+                        val status = latestOrder.status ?: ""
+                        val isDiterima = status.equals("Diterima", ignoreCase = true)
+                        val isDibatalkan = status.equals("Dibatalkan", ignoreCase = true)
+
+                        if (!isDiterima && !isDibatalkan) {
+                            val isSelesai = status.equals("Selesai", ignoreCase = true)
+                            binding.tvOrderId.text = "No. Pesanan: ${latestOrder.kode ?: "#KL-${latestOrder.id}"}"
+                            binding.tvOrderStatus.text = if (isSelesai) "Selesai - menunggu konfirmasi" else status
+                            binding.tvOrderService.text = "Layanan: ${latestOrder.layanan}"
+                            binding.tvOrderDate.text = "Jadwal: ${latestOrder.tanggalJemput}, ${latestOrder.jamJemput}"
+
+                            // Tombol "Pesanan Diterima" SELALU TAMPIL untuk pesanan aktif (Menunggu dijemput, Diproses, Selesai)
+                            binding.btnHomeConfirmDiterima.visibility = View.VISIBLE
+                            binding.btnHomeConfirmDiterima.isEnabled = true
+                            binding.btnHomeConfirmDiterima.text = "Pesanan Diterima"
+                            binding.btnHomeConfirmDiterima.setOnClickListener {
+                                showConfirmReceivedDialogHome(latestOrder)
+                            }
+                        } else {
+                            // Status "Diterima" atau "Dibatalkan" -> Tidak tampil sebagai pesanan aktif
+                            binding.tvOrderId.text = "Belum Ada Pesanan"
+                            binding.tvOrderStatus.text = "Kosong"
+                            binding.tvOrderService.text = "Belum ada pesanan aktif"
+                            binding.tvOrderDate.text = "Silakan buat pesanan baru"
+                            binding.btnHomeConfirmDiterima.visibility = View.GONE
+                        }
                     } else {
                         binding.tvOrderId.text = "Belum Ada Pesanan"
                         binding.tvOrderStatus.text = "Kosong"
                         binding.tvOrderService.text = "Belum ada pesanan aktif"
                         binding.tvOrderDate.text = "Silakan buat pesanan baru"
+                        binding.btnHomeConfirmDiterima.visibility = View.GONE
                     }
                 }
                 is ApiResult.Error -> {
@@ -192,17 +218,83 @@ class HomeFragment : Fragment() {
                     val lastOrderStatus = orderPrefs.getString("last_order_status", null)
                     val lastOrderService = orderPrefs.getString("last_order_service", "Cuci Regular")
 
-                    if (lastOrderId != null && lastOrderJadwal != null && lastOrderStatus != null) {
+                    if (lastOrderId != null && lastOrderJadwal != null && lastOrderStatus != null &&
+                        !lastOrderStatus.equals("Diterima", ignoreCase = true) &&
+                        !lastOrderStatus.equals("Dibatalkan", ignoreCase = true)
+                    ) {
                         binding.tvOrderId.text = "No. Pesanan: $lastOrderId"
                         binding.tvOrderStatus.text = lastOrderStatus
                         binding.tvOrderService.text = "Layanan: $lastOrderService"
                         binding.tvOrderDate.text = "Jadwal: $lastOrderJadwal"
+                        binding.btnHomeConfirmDiterima.visibility = View.VISIBLE
+                        binding.btnHomeConfirmDiterima.isEnabled = true
+                        binding.btnHomeConfirmDiterima.text = "Pesanan Diterima"
                     } else {
                         binding.tvOrderId.text = "Belum Ada Pesanan"
                         binding.tvOrderStatus.text = "Kosong"
                         binding.tvOrderService.text = "Belum ada pesanan aktif"
                         binding.tvOrderDate.text = "Silakan buat pesanan baru"
+                        binding.btnHomeConfirmDiterima.visibility = View.GONE
                     }
+                }
+            }
+        }
+    }
+
+    private fun showConfirmReceivedDialogHome(order: Pesanan) {
+        val dbId = order.id ?: return
+        val isSelesai = (order.status ?: "").equals("Selesai", ignoreCase = true)
+
+        val message = if (isSelesai) {
+            "Apakah cucianmu sudah diterima dalam kondisi baik?"
+        } else {
+            "Pesanan ini belum berstatus Selesai. Tetap konfirmasi bahwa cucian sudah diterima?"
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Konfirmasi Penerimaan")
+            .setMessage(message)
+            .setPositiveButton("Ya, Sudah Diterima") { dialog, _ ->
+                dialog.dismiss()
+                performConfirmReceivedHome(dbId)
+            }
+            .setNegativeButton("Belum") { dialog, _ -> dialog.dismiss() }
+            .show()
+    }
+
+    private fun performConfirmReceivedHome(dbId: Long) {
+        val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+        sdf.timeZone = TimeZone.getTimeZone("UTC")
+        val utcTimestamp = sdf.format(Date())
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = safeApiCall {
+                SupabaseClient.instance.updatePesanan(
+                    "eq.$dbId",
+                    mapOf(
+                        "status" to "Diterima",
+                        "diterima_at" to utcTimestamp
+                    )
+                )
+            }
+
+            if (_binding == null) return@launch
+
+            when (result) {
+                is ApiResult.Success -> {
+                    Toast.makeText(requireContext(), "Terima kasih, pesanan telah dikonfirmasi", Toast.LENGTH_SHORT).show()
+                    updateActiveOrderCard()
+                }
+                is ApiResult.Error -> {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Gagal Mengonfirmasi")
+                        .setMessage(result.message)
+                        .setPositiveButton("Coba Lagi") { d, _ ->
+                            d.dismiss()
+                            performConfirmReceivedHome(dbId)
+                        }
+                        .setNegativeButton("Tutup") { d, _ -> d.dismiss() }
+                        .show()
                 }
             }
         }

@@ -18,7 +18,10 @@ import com.example.project_laundry_bagas.databinding.FragmentRiwayatListBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 class RiwayatListFragment : Fragment() {
 
@@ -87,7 +90,8 @@ class RiwayatListFragment : Fragment() {
                             alamat = p.alamat,
                             catatan = p.catatan,
                             rawTanggal = p.tanggalJemput,
-                            rawJam = p.jamJemput
+                            rawJam = p.jamJemput,
+                            diterimaAt = p.diterimaAt
                         )
                     }
 
@@ -99,7 +103,7 @@ class RiwayatListFragment : Fragment() {
                         }
                         FILTER_FINISHED -> mappedList.filter {
                             it.status.equals("Selesai", ignoreCase = true) ||
-                                    it.status.equals("Dibatalkan", ignoreCase = true)
+                                    it.status.equals("Diterima", ignoreCase = true)
                         }
                         else -> mappedList
                     }
@@ -108,9 +112,12 @@ class RiwayatListFragment : Fragment() {
                         binding.tvKosong.text = "Belum ada pesanan"
                         binding.lvRiwayat.adapter = null
                     } else {
-                        binding.lvRiwayat.adapter = RiwayatAdapter(requireContext(), orders)
+                        binding.lvRiwayat.adapter = RiwayatAdapter(requireContext(), orders) { item ->
+                            showConfirmReceivedDialog(item)
+                        }
                     }
 
+                    // Menghitung badge angka tab Aktif (hanya status Aktif)
                     (parentFragment as? RiwayatFragment)?.updateActiveBadge(
                         mappedList.count {
                             it.status.equals("Menunggu dijemput", ignoreCase = true) ||
@@ -129,8 +136,11 @@ class RiwayatListFragment : Fragment() {
 
     private fun showOrderDetail(order: RiwayatModel) {
         val isMenunggu = order.status.equals("Menunggu dijemput", ignoreCase = true)
-        val isFinishedOrCancelled = order.status.equals("Selesai", ignoreCase = true) ||
-                order.status.equals("Dibatalkan", ignoreCase = true)
+        val isDiterima = order.status.equals("Diterima", ignoreCase = true)
+        val isDibatalkan = order.status.equals("Dibatalkan", ignoreCase = true)
+        val isSelesai = order.status.equals("Selesai", ignoreCase = true)
+
+        val formattedDiterimaAt = formatUtcToLocalDisplay(order.diterimaAt)
 
         val builder = MaterialAlertDialogBuilder(requireContext())
             .setTitle("Detail Pesanan ${order.id}")
@@ -140,31 +150,141 @@ class RiwayatListFragment : Fragment() {
                         "Jadwal: ${order.jadwal}\n" +
                         "Total: ${order.total}\n" +
                         "Status: ${order.status}\n" +
+                        if (!formattedDiterimaAt.isNullOrBlank()) "Diterima pada: $formattedDiterimaAt\n" else "" +
                         if (!order.alamat.isNullOrBlank()) "Alamat: ${order.alamat}\n" else "" +
                         if (!order.catatan.isNullOrBlank()) "Catatan: ${order.catatan}\n" else ""
             )
 
-        if (isMenunggu) {
-            builder.setPositiveButton("Ubah Pesanan") { dialog, _ ->
+        if (!isDiterima && !isDibatalkan) {
+            // Tombol "Pesanan Diterima" SELALU TAMPIL untuk status Menunggu dijemput, Diproses, dan Selesai
+            builder.setPositiveButton("Pesanan Diterima") { dialog, _ ->
                 dialog.dismiss()
-                showEditOrderDialog(order)
+                showConfirmReceivedDialog(order)
             }
-            builder.setNeutralButton("Batalkan") { dialog, _ ->
-                dialog.dismiss()
-                confirmCancelOrder(order)
+
+            if (isMenunggu) {
+                builder.setNeutralButton("Ubah / Batalkan") { dialog, _ ->
+                    dialog.dismiss()
+                    showEditOrCancelOptions(order)
+                }
+            } else if (isSelesai) {
+                builder.setNeutralButton("Hapus") { dialog, _ ->
+                    dialog.dismiss()
+                    confirmDeleteOrder(order)
+                }
             }
             builder.setNegativeButton("Tutup") { dialog, _ -> dialog.dismiss() }
-        } else if (isFinishedOrCancelled) {
+        } else {
+            // Diterima atau Dibatalkan -> Opsi Hapus
             builder.setPositiveButton("Hapus") { dialog, _ ->
                 dialog.dismiss()
                 confirmDeleteOrder(order)
             }
             builder.setNegativeButton("Tutup") { dialog, _ -> dialog.dismiss() }
-        } else {
-            builder.setPositiveButton("Tutup") { dialog, _ -> dialog.dismiss() }
         }
 
         builder.show()
+    }
+
+    private fun showEditOrCancelOptions(order: RiwayatModel) {
+        val options = arrayOf("Ubah Catatan", "Batalkan Pesanan")
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Pilih Aksi")
+            .setItems(options) { dialog, which ->
+                dialog.dismiss()
+                if (which == 0) {
+                    showEditOrderDialog(order)
+                } else {
+                    confirmCancelOrder(order)
+                }
+            }
+            .setNegativeButton("Tutup") { dialog, _ -> dialog.dismiss() }
+            .show()
+    }
+
+    // Dialog Konfirmasi Penerimaan dengan pesan dinamis sesuai status
+    fun showConfirmReceivedDialog(order: RiwayatModel) {
+        val dbId = order.dbId ?: return
+        val isSelesai = order.status.equals("Selesai", ignoreCase = true)
+
+        val message = if (isSelesai) {
+            "Apakah cucianmu sudah diterima dalam kondisi baik?"
+        } else {
+            "Pesanan ini belum berstatus Selesai. Tetap konfirmasi bahwa cucian sudah diterima?"
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Konfirmasi Penerimaan")
+            .setMessage(message)
+            .setPositiveButton("Ya, Sudah Diterima") { dialog, _ ->
+                dialog.dismiss()
+                performConfirmReceived(dbId)
+            }
+            .setNegativeButton("Belum") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .show()
+    }
+
+    // Mengirim status Diterima dan timestamp UTC ke Supabase via safeApiCall
+    private fun performConfirmReceived(dbId: Long) {
+        val utcTimestamp = getCurrentUtcIsoTimestamp()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = safeApiCall {
+                SupabaseClient.instance.updatePesanan(
+                    "eq.$dbId",
+                    mapOf(
+                        "status" to "Diterima",
+                        "diterima_at" to utcTimestamp
+                    )
+                )
+            }
+
+            if (_binding == null) return@launch
+
+            when (result) {
+                is ApiResult.Success -> {
+                    Toast.makeText(requireContext(), "Terima kasih, pesanan telah dikonfirmasi", Toast.LENGTH_SHORT).show()
+                    loadOrders()
+                }
+                is ApiResult.Error -> {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Gagal Mengonfirmasi")
+                        .setMessage(result.message)
+                        .setPositiveButton("Coba Lagi") { d, _ ->
+                            d.dismiss()
+                            performConfirmReceived(dbId)
+                        }
+                        .setNegativeButton("Tutup") { d, _ -> d.dismiss() }
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun getCurrentUtcIsoTimestamp(): String {
+        val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+        sdf.timeZone = TimeZone.getTimeZone("UTC")
+        return sdf.format(Date())
+    }
+
+    private fun formatUtcToLocalDisplay(utcString: String?): String? {
+        if (utcString.isNullOrBlank()) return null
+        return try {
+            val inputFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+            val cleanString = utcString.substringBefore(".").removeSuffix("Z")
+            val date = inputFormat.parse(cleanString) ?: return null
+            val localeID = Locale.Builder().setLanguage("id").setRegion("ID").build()
+            val outputFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", localeID).apply {
+                timeZone = TimeZone.getDefault()
+            }
+            outputFormat.format(date)
+        } catch (_: Exception) {
+            utcString
+        }
     }
 
     private fun showEditOrderDialog(order: RiwayatModel) {

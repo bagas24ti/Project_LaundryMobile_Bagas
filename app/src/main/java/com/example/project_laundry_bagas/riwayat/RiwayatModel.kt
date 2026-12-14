@@ -11,5 +11,6 @@ data class RiwayatModel(
     val alamat: String? = null,
     val catatan: String? = null,
     val rawTanggal: String? = null,
-    val rawJam: String? = null
+    val rawJam: String? = null,
+    val diterimaAt: String? = null
 )

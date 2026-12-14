@@ -15,6 +15,7 @@ data class Pesanan(
     @SerializedName("jam_jemput") val jamJemput: String? = null,
     @SerializedName("catatan") val catatan: String? = null,
     @SerializedName("status") val status: String? = null,
+    @SerializedName("diterima_at") val diterimaAt: String? = null,
     @SerializedName("created_at") val createdAt: String? = null
 )
 
