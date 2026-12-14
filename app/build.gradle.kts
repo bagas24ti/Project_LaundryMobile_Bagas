@@ -72,6 +72,15 @@ dependencies {
     implementation("androidx.room:room-ktx:2.7.0-alpha13")
     ksp("androidx.room:room-compiler:2.7.0-alpha13")
 
+    // ZXing for QR Code Generator
+    implementation("com.google.zxing:core:3.5.2")
+
+    // CameraX for Camera & ML Kit Barcode Scanning
+    implementation("androidx.camera:camera-camera2:1.3.3")
+    implementation("androidx.camera:camera-lifecycle:1.3.3")
+    implementation("androidx.camera:camera-view:1.3.3")
+    implementation("com.google.mlkit:barcode-scanning:17.2.0")
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

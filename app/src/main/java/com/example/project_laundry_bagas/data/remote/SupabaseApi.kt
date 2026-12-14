@@ -41,10 +41,11 @@ interface SupabaseApi {
         @Query("id") idFilter: String
     ): Response<Unit>
 
-    // Pesanan
+    // Pesanan (Mendukung filter user_id dan kode pesanan untuk Scan QR)
     @GET("pesanan")
     suspend fun getPesanan(
         @Query("user_id") userIdFilter: String? = null,
+        @Query("kode") kodeFilter: String? = null,
         @Query("order") order: String = "created_at.desc"
     ): Response<List<Pesanan>>
 

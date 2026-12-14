@@ -25,7 +25,7 @@ import com.example.project_laundry_bagas.data.remote.Pesanan
 import com.example.project_laundry_bagas.data.remote.SupabaseClient
 import com.example.project_laundry_bagas.data.remote.safeApiCall
 import com.example.project_laundry_bagas.databinding.FragmentHomeBinding
-import com.example.project_laundry_bagas.onboarding.OnboardingActivity
+import com.example.project_laundry_bagas.home.kamera.KameraQrActivity
 import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment() {
@@ -108,7 +108,7 @@ class HomeFragment : Fragment() {
             startActivity(intent)
         }
 
-        // Quick Menu Click Listeners (BAGIAN F)
+        // Quick Menu Click Listeners
         binding.btnQuickPesan.setOnClickListener {
             startActivity(Intent(requireContext(), OrderActivity::class.java).apply {
                 putExtra("extra_layanan", "Kiloan")
@@ -127,10 +127,9 @@ class HomeFragment : Fragment() {
             startActivity(Intent(requireContext(), PusatInformasiActivity::class.java))
         }
 
-        binding.btnQuickPanduan.setOnClickListener {
-            startActivity(Intent(requireContext(), OnboardingActivity::class.java).apply {
-                putExtra(OnboardingActivity.EXTRA_FROM_PROFILE, true)
-            })
+        // Membuka Halaman Kamera & QR (Pertemuan 14)
+        binding.btnQuickKameraQr.setOnClickListener {
+            startActivity(Intent(requireContext(), KameraQrActivity::class.java))
         }
 
         binding.btnQuickTips.setOnClickListener {

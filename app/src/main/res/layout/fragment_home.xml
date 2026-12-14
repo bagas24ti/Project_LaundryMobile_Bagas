@@ -7,7 +7,7 @@
     android:background="@color/kilau_background"
     tools:context=".home.HomeFragment">
 
-    <!-- Header Wave Layered (BAGIAN E) -->
+    <!-- Header Wave Layered -->
     <View
         android:id="@+id/background_header"
         android:layout_width="0dp"
@@ -85,7 +85,7 @@
                 android:overScrollMode="never"
                 tools:listitem="@layout/item_layanan" />
 
-            <!-- MENU CEPAT (GRIDLAYOUT BAGIAN F) -->
+            <!-- MENU CEPAT (GRIDLAYOUT) -->
             <TextView
                 android:id="@+id/tv_title_menu_cepat"
                 android:layout_width="match_parent"
@@ -169,14 +169,15 @@
                     app:strokeColor="@color/kilau_border"
                     app:strokeWidth="1dp" />
 
+                <!-- Tile Kamera & QR Menggantikan Panduan (LANGKAH 1) -->
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnQuickPanduan"
+                    android:id="@+id/btnQuickKameraQr"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/plus_jakarta_sans_semibold"
                     android:paddingVertical="10dp"
-                    android:text="🎓\nPanduan"
+                    android:text="📷\nKamera &amp; QR"
                     android:textColor="@color/kilau_navy"
                     android:textSize="13sp"
                     app:cornerRadius="12dp"
