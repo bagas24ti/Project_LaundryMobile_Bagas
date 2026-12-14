@@ -14,7 +14,10 @@ import com.example.project_laundry_bagas.data.remote.ApiResult
 import com.example.project_laundry_bagas.data.remote.Pesanan
 import com.example.project_laundry_bagas.data.remote.SupabaseClient
 import com.example.project_laundry_bagas.data.remote.safeApiCall
+import com.example.project_laundry_bagas.databinding.BottomSheetDetailPesananBinding
 import com.example.project_laundry_bagas.databinding.FragmentRiwayatListBinding
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -112,9 +115,7 @@ class RiwayatListFragment : Fragment() {
                         binding.tvKosong.text = "Belum ada pesanan"
                         binding.lvRiwayat.adapter = null
                     } else {
-                        binding.lvRiwayat.adapter = RiwayatAdapter(requireContext(), orders) { item ->
-                            showConfirmReceivedDialog(item)
-                        }
+                        binding.lvRiwayat.adapter = RiwayatAdapter(requireContext(), orders)
                     }
 
                     // Menghitung badge angka tab Aktif (hanya status Aktif)
@@ -134,91 +135,65 @@ class RiwayatListFragment : Fragment() {
         }
     }
 
+    // Detail pesanan ditampilkan dengan Bottom Sheet
     private fun showOrderDetail(order: RiwayatModel) {
         val isMenunggu = order.status.equals("Menunggu dijemput", ignoreCase = true)
-        val isDiterima = order.status.equals("Diterima", ignoreCase = true)
-        val isDibatalkan = order.status.equals("Dibatalkan", ignoreCase = true)
         val isSelesai = order.status.equals("Selesai", ignoreCase = true)
+        val isDiterimaOrCancelled = order.status.equals("Diterima", ignoreCase = true) ||
+                order.status.equals("Dibatalkan", ignoreCase = true)
 
-        val formattedDiterimaAt = formatUtcToLocalDisplay(order.diterimaAt)
+        val sheet = BottomSheetDialog(requireContext())
+        val sheetBinding = BottomSheetDetailPesananBinding.inflate(layoutInflater)
+        sheet.setContentView(sheetBinding.root)
 
-        val builder = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Detail Pesanan ${order.id}")
-            .setMessage(
-                "Layanan: ${order.layanan}\n" +
-                        "Jumlah: ${order.jumlah}\n" +
-                        "Jadwal: ${order.jadwal}\n" +
-                        "Total: ${order.total}\n" +
-                        "Status: ${order.status}\n" +
-                        if (!formattedDiterimaAt.isNullOrBlank()) "Diterima pada: $formattedDiterimaAt\n" else "" +
-                        if (!order.alamat.isNullOrBlank()) "Alamat: ${order.alamat}\n" else "" +
-                        if (!order.catatan.isNullOrBlank()) "Catatan: ${order.catatan}\n" else ""
-            )
-
-        if (!isDiterima && !isDibatalkan) {
-            // Tombol "Pesanan Diterima" SELALU TAMPIL untuk status Menunggu dijemput, Diproses, dan Selesai
-            builder.setPositiveButton("Pesanan Diterima") { dialog, _ ->
-                dialog.dismiss()
-                showConfirmReceivedDialog(order)
-            }
-
-            if (isMenunggu) {
-                builder.setNeutralButton("Ubah / Batalkan") { dialog, _ ->
-                    dialog.dismiss()
-                    showEditOrCancelOptions(order)
-                }
-            } else if (isSelesai) {
-                builder.setNeutralButton("Hapus") { dialog, _ ->
-                    dialog.dismiss()
-                    confirmDeleteOrder(order)
-                }
-            }
-            builder.setNegativeButton("Tutup") { dialog, _ -> dialog.dismiss() }
-        } else {
-            // Diterima atau Dibatalkan -> Opsi Hapus
-            builder.setPositiveButton("Hapus") { dialog, _ ->
-                dialog.dismiss()
-                confirmDeleteOrder(order)
-            }
-            builder.setNegativeButton("Tutup") { dialog, _ -> dialog.dismiss() }
+        val waktuDiterima = formatUtcToLocalDisplay(order.diterimaAt)
+        sheetBinding.tvSheetJudul.text = "Detail Pesanan ${order.id}"
+        sheetBinding.tvSheetDetail.text = buildString {
+            appendLine("Layanan: ${order.layanan}")
+            appendLine("Jumlah: ${order.jumlah}")
+            appendLine("Jadwal: ${order.jadwal}")
+            appendLine("Total: ${order.total}")
+            append("Status: ${order.status}")
+            if (!waktuDiterima.isNullOrBlank()) append("\nDiterima pada: $waktuDiterima")
+            if (!order.alamat.isNullOrBlank()) append("\nAlamat: ${order.alamat}")
+            if (!order.catatan.isNullOrBlank()) append("\nCatatan: ${order.catatan}")
         }
 
-        builder.show()
-    }
-
-    private fun showEditOrCancelOptions(order: RiwayatModel) {
-        val options = arrayOf("Ubah Catatan", "Batalkan Pesanan")
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Pilih Aksi")
-            .setItems(options) { dialog, which ->
-                dialog.dismiss()
-                if (which == 0) {
-                    showEditOrderDialog(order)
-                } else {
-                    confirmCancelOrder(order)
-                }
+        // Tombol disembunyikan dulu, lalu ditampilkan sesuai status pesanan
+        fun pasangTombol(tombol: MaterialButton, teks: String, aksi: () -> Unit) {
+            tombol.visibility = View.VISIBLE
+            tombol.text = teks
+            tombol.setOnClickListener {
+                sheet.dismiss()
+                aksi()
             }
-            .setNegativeButton("Tutup") { dialog, _ -> dialog.dismiss() }
-            .show()
+        }
+        sheetBinding.btnSheetUtama.visibility = View.GONE
+        sheetBinding.btnSheetKedua.visibility = View.GONE
+
+        if (isSelesai) {
+            pasangTombol(sheetBinding.btnSheetUtama, "Pesanan Diterima") { showConfirmReceivedDialog(order) }
+            pasangTombol(sheetBinding.btnSheetKedua, "Hapus") { confirmDeleteOrder(order) }
+        } else if (isMenunggu) {
+            pasangTombol(sheetBinding.btnSheetUtama, "Ubah Pesanan") { showEditOrderDialog(order) }
+            pasangTombol(sheetBinding.btnSheetKedua, "Batalkan") { confirmCancelOrder(order) }
+        } else if (isDiterimaOrCancelled) {
+            pasangTombol(sheetBinding.btnSheetUtama, "Hapus") { confirmDeleteOrder(order) }
+        }
+
+        sheetBinding.btnSheetTutup.setOnClickListener { sheet.dismiss() }
+        sheet.show()
     }
 
-    // Dialog Konfirmasi Penerimaan dengan pesan dinamis sesuai status
-    fun showConfirmReceivedDialog(order: RiwayatModel) {
+    // Dialog konfirmasi penerimaan pesanan
+    private fun showConfirmReceivedDialog(order: RiwayatModel) {
         val dbId = order.dbId ?: return
-        val isSelesai = order.status.equals("Selesai", ignoreCase = true)
-
-        val message = if (isSelesai) {
-            "Apakah cucianmu sudah diterima dalam kondisi baik?"
-        } else {
-            "Pesanan ini belum berstatus Selesai. Tetap konfirmasi bahwa cucian sudah diterima?"
-        }
-
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Konfirmasi Penerimaan")
-            .setMessage(message)
+            .setMessage("Apakah cucianmu sudah diterima dalam kondisi baik?")
             .setPositiveButton("Ya, Sudah Diterima") { dialog, _ ->
                 dialog.dismiss()
-                performConfirmReceived(dbId)
+                performConfirmReceived(dbId, order)
             }
             .setNegativeButton("Belum") { dialog, _ ->
                 dialog.dismiss()
@@ -227,7 +202,7 @@ class RiwayatListFragment : Fragment() {
     }
 
     // Mengirim status Diterima dan timestamp UTC ke Supabase via safeApiCall
-    private fun performConfirmReceived(dbId: Long) {
+    private fun performConfirmReceived(dbId: Long, order: RiwayatModel) {
         val utcTimestamp = getCurrentUtcIsoTimestamp()
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -254,7 +229,7 @@ class RiwayatListFragment : Fragment() {
                         .setMessage(result.message)
                         .setPositiveButton("Coba Lagi") { d, _ ->
                             d.dismiss()
-                            performConfirmReceived(dbId)
+                            performConfirmReceived(dbId, order)
                         }
                         .setNegativeButton("Tutup") { d, _ -> d.dismiss() }
                         .show()
